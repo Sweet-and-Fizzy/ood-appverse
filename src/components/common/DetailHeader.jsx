@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import { ChevronLeft, Share } from 'react-bootstrap-icons';
 
-export default function DetailHeader({ backTo, backLabel, usingButtonLabel, usingButtonUrl, shareTitle }) {
+export default function DetailHeader({ backTo, backLabel, usingButtonLabel, usingButtonUrl, shareTitle, shareUrl }) {
   const handleShare = () => {
-    const url = window.location.href;
+    const url = shareUrl || window.location.href;
     if (navigator.share) {
       navigator.share({ title: shareTitle || document.title, url }).catch(() => {});
     } else if (navigator.clipboard) {

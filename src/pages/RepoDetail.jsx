@@ -25,6 +25,11 @@ export default function RepoDetail() {
 
   const repo = !loading ? getRepoBySlug(slug) : null;
 
+  // Canonical Drupal path (not the SPA hash) so shared links get server-side previews.
+  const shareUrl = slug
+    ? `${window.location.origin}/appverse/repo/${encodeURIComponent(slug)}`
+    : undefined;
+
   // Fetch apps via JSON:API so we have full README content (cache-nested apps
   // lack `readme`, so SHOW README is broken without this). Mirrors SoftwareDetail.
   const [apps, setApps] = useState([]);
@@ -139,6 +144,7 @@ export default function RepoDetail() {
           usingButtonLabel="Using Monorepos"
           usingButtonUrl={usingDocsUrl}
           shareTitle={repo.title}
+          shareUrl={shareUrl}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-8">
