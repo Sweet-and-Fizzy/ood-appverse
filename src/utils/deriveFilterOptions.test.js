@@ -3,7 +3,7 @@ import { deriveAvailableOptions } from './deriveFilterOptions';
 
 const software = [
   {
-    id: 'sw1', topics: [{ id: 't1', name: 'data science' }], tags: [{ id: 'g1', name: 'gpu' }],
+    id: 'sw1', topics: [{ id: 't1', name: 'data science' }], tags: [{ id: 's1', name: 'subject-a' }],
     apps: [{ id: 'a1', softwareId: 'sw1', appTypes: [{ id: 'at1', name: 'batch' }], tags: [{ id: 'g1', name: 'gpu' }] }],
   },
   {
@@ -23,11 +23,20 @@ const repos = [
 ];
 
 describe('deriveAvailableOptions — software kind', () => {
-  it('collects topics/tags from software + apps, appType from apps', () => {
+  it('collects topics/tags from software, appType/implementation from apps', () => {
     const opts = deriveAvailableOptions(software, 'software', { software, repos: [] });
     expect(opts.topics.map(t => t.name).sort()).toEqual(['data science', 'statistics']);
     expect(opts.appType.map(t => t.name)).toEqual(['batch']);
-    expect(opts.tags.map(t => t.name).sort()).toEqual(['gpu', 'r-lang']);
+    // Subject tags come from software only; app tags are implementation.
+    expect(opts.tags.map(t => t.name)).toEqual(['subject-a']);
+    expect(opts.implementation.map(t => t.name)).toEqual(['gpu', 'r-lang']);
+  });
+
+  it('keeps app tags out of tags even when the software has none', () => {
+    const sw = [{ id: 'sw9', topics: [], tags: [], apps: [{ id: 'a9', softwareId: 'sw9', tags: [{ id: 'x', name: 'docker' }] }] }];
+    const opts = deriveAvailableOptions(sw, 'software', { software: sw, repos: [] });
+    expect(opts.tags).toEqual([]);
+    expect(opts.implementation.map(t => t.name)).toEqual(['docker']);
   });
 
   it('derives software organization options from the repo join', () => {
@@ -46,11 +55,26 @@ describe('deriveAvailableOptions — repo kind', () => {
     expect(opts.topics.map(t => t.name).sort()).toEqual(['data science', 'statistics']);
   });
 
-  it('derives appType/tags from member apps and org from the repo itself', () => {
+  it('derives appType/implementation from member apps and org from the repo itself', () => {
     const opts = deriveAvailableOptions(repos, 'repo', { software, repos });
     expect(opts.appType.map(t => t.name)).toEqual(['batch']);
-    expect(opts.tags.map(t => t.name).sort()).toEqual(['gpu', 'r-lang']);
+    expect(opts.implementation.map(t => t.name)).toEqual(['gpu', 'r-lang']);
     expect(opts.organizations.map(o => o.name)).toEqual(['OSC']);
+  });
+
+  it('derives tags from member apps\' parent software, never from app tags', () => {
+    const opts = deriveAvailableOptions(repos, 'repo', { software, repos });
+    expect(opts.tags.map(t => t.name)).toEqual(['subject-a']);
+  });
+
+  it('does not leak app tags for apps without a softwareId', () => {
+    const orphan = [{
+      id: 'r3', organization: null,
+      apps: [{ id: 'a4', softwareId: '', appTypes: [], tags: [{ id: 'g9', name: 'apptainer' }] }],
+    }];
+    const opts = deriveAvailableOptions(orphan, 'repo', { software, repos: orphan });
+    expect(opts.tags).toEqual([]);
+    expect(opts.implementation.map(t => t.name)).toEqual(['apptainer']);
   });
 
   it('skips member apps with empty softwareId (no bogus topics)', () => {
@@ -66,12 +90,12 @@ describe('deriveAvailableOptions — repo kind', () => {
 describe('deriveAvailableOptions — edge cases', () => {
   it('returns all-empty for empty input', () => {
     const opts = deriveAvailableOptions([], 'repo', { software: [], repos: [] });
-    expect(opts).toEqual({ topics: [], appType: [], tags: [], organizations: [] });
+    expect(opts).toEqual({ topics: [], appType: [], implementation: [], tags: [], organizations: [] });
   });
 
   it('returns all-empty for an unknown kind (e.g. bundle)', () => {
     const opts = deriveAvailableOptions(repos, 'bundle', { software, repos });
-    expect(opts).toEqual({ topics: [], appType: [], tags: [], organizations: [] });
+    expect(opts).toEqual({ topics: [], appType: [], implementation: [], tags: [], organizations: [] });
   });
 
   it('de-duplicates options by id', () => {

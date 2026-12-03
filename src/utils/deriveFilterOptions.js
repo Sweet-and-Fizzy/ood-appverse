@@ -6,27 +6,34 @@ import { KIND_ACCESSORS } from './browseKinds';
  * Returns only option values present on the given `items` (the page's
  * STRUCTURAL candidate set — see the plan/spec: derived pre-search/pre-facet
  * so options stay stable). Shape matches what FilterSidebar consumes:
- * { topics, appType, tags, organizations }, each [{id,name}] alpha-sorted,
- * de-duped by id.
+ * { topics, appType, implementation, tags, organizations }, each [{id,name}]
+ * alpha-sorted, de-duped by id.
+ *
+ * `implementation` is the union of member apps' tags (containerized, docker,
+ * ...). `tags` are software-level SUBJECT tags only: the item's own tags
+ * (software kind) or the tags of each member app's parent software (repo kind).
  *
  * @param {Array} items - candidate items for the page (e.g. monorepos).
  * @param {'software'|'repo'} kind
  * @param {{software: Array, repos: Array}} ctx - software[] powers the
- *   softwareId->topics join; repos[] powers software-kind org options.
- * @returns {{topics:Array,appType:Array,tags:Array,organizations:Array}}
+ *   softwareId->topics/tags join; repos[] powers software-kind org options.
+ * @returns {{topics:Array,appType:Array,implementation:Array,tags:Array,organizations:Array}}
  */
 export function deriveAvailableOptions(items, kind, { software = [], repos = [] } = {}) {
   const accessors = KIND_ACCESSORS[kind];
-  const empty = { topics: [], appType: [], tags: [], organizations: [] };
+  const empty = { topics: [], appType: [], implementation: [], tags: [], organizations: [] };
   if (!accessors || !items || items.length === 0) {
     return empty;
   }
 
   // softwareId -> topic terms, for the member-app topics join.
+  // softwareId -> subject tag terms, for the repo-kind tags join.
   const topicsBySoftwareId = {};
+  const tagsBySoftwareId = {};
   for (const sw of software) {
     if (sw?.id) {
       topicsBySoftwareId[sw.id] = sw.topics || [];
+      tagsBySoftwareId[sw.id] = sw.tags || [];
     }
   }
   // repoId -> organization TERM ({id,name}), for software-kind org options.
@@ -43,6 +50,7 @@ export function deriveAvailableOptions(items, kind, { software = [], repos = [] 
 
   const topics = new Map();
   const appType = new Map();
+  const implementation = new Map();
   const tags = new Map();
   const organizations = new Map();
   const add = (map, term) => { if (term && term.id != null) map.set(term.id, term); };
@@ -55,9 +63,10 @@ export function deriveAvailableOptions(items, kind, { software = [], repos = [] 
       const sid = app.softwareId;
       if (sid) {
         for (const t of (topicsBySoftwareId[sid] || [])) add(topics, t);
+        for (const t of (tagsBySoftwareId[sid] || [])) add(tags, t);
       }
       for (const t of (app.appTypes || [])) add(appType, t);
-      for (const t of (app.tags || [])) add(tags, t);
+      for (const t of (app.tags || [])) add(implementation, t);
     }
 
     if (accessors.orgThroughApps) {
@@ -74,6 +83,7 @@ export function deriveAvailableOptions(items, kind, { software = [], repos = [] 
   return {
     topics: [...topics.values()].sort(sortByName),
     appType: [...appType.values()].sort(sortByName),
+    implementation: [...implementation.values()].sort(sortByName),
     tags: [...tags.values()].sort(sortByName),
     organizations: [...organizations.values()].sort(sortByName),
   };

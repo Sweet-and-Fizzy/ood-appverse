@@ -8,6 +8,7 @@
  * @param {Object} filterOptions - Available filter options from API
  * @param {Array} filterOptions.tags - [{id, name}, ...]
  * @param {Array} filterOptions.appType - [{id, name}, ...]
+ * @param {Array} filterOptions.implementation - [{id, name}, ...]
  */
 import { useState, useEffect, useRef } from 'react';
 import { ChevronDown } from 'react-bootstrap-icons';
@@ -18,6 +19,7 @@ export default function FilterSidebar({ filters, onFilterChange, filterOptions =
   const [expandedSections, setExpandedSections] = useState({
     topics: true,
     appType: true,
+    implementation: true,
     tags: true,
     organizations: true
   });
@@ -115,6 +117,14 @@ export default function FilterSidebar({ filters, onFilterChange, filterOptions =
       options: filterOptions.appType.map(item => ({
         value: item.name,  // Use name for URL params
         label: item.name.replace(/_/g, ' ')  // "batch_connect" → "batch connect"
+      }))
+    },
+    filterOptions.implementation?.length > 0 && {
+      key: 'implementation',
+      title: 'Implementation',
+      options: filterOptions.implementation.map(item => ({
+        value: item.name,  // Use name for URL params
+        label: item.name
       }))
     },
     filterOptions.tags?.length > 0 && {
