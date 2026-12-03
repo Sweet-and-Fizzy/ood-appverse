@@ -1,48 +1,38 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import DetailHeader from './DetailHeader';
+import { copyShareLink } from './DetailHeader';
 
-// Node test environment (no DOM), so the component is invoked as a plain
-// function and the Share button's onClick is pulled out of the element tree.
-function findShareOnClick(element) {
-  if (!element || typeof element !== 'object') return null;
-  if (element.type === 'button' && element.props?.onClick) return element.props.onClick;
-  const children = element.props?.children;
-  for (const child of Array.isArray(children) ? children : [children]) {
-    const found = findShareOnClick(child);
-    if (found) return found;
-  }
-  return null;
-}
+// Node test environment (no DOM), so the copy helper behind the Share button
+// is tested directly.
+describe('DetailHeader copyShareLink', () => {
+  let writeText;
 
-const baseProps = { backTo: '/repos', backLabel: 'Back' };
-
-describe('DetailHeader Share action', () => {
   beforeEach(() => {
+    writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal('window', { location: { href: 'https://host/appverse#/repo/foo' } });
-    vi.stubGlobal('navigator', { share: vi.fn(() => Promise.resolve()) });
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('shares shareUrl instead of window.location.href when provided', () => {
-    const onClick = findShareOnClick(
-      DetailHeader({ ...baseProps, shareTitle: 'Foo', shareUrl: 'https://host/appverse/repo/foo' })
-    );
-    onClick();
-    expect(navigator.share).toHaveBeenCalledWith({
-      title: 'Foo',
-      url: 'https://host/appverse/repo/foo',
-    });
+  it('copies shareUrl instead of window.location.href when provided', async () => {
+    await expect(copyShareLink('https://host/appverse/repo/foo')).resolves.toBe('https://host/appverse/repo/foo');
+    expect(writeText).toHaveBeenCalledWith('https://host/appverse/repo/foo');
   });
 
-  it('falls back to window.location.href when shareUrl is not provided', () => {
-    const onClick = findShareOnClick(DetailHeader({ ...baseProps, shareTitle: 'Foo' }));
-    onClick();
-    expect(navigator.share).toHaveBeenCalledWith({
-      title: 'Foo',
-      url: 'https://host/appverse#/repo/foo',
-    });
+  it('falls back to window.location.href when shareUrl is not provided', async () => {
+    await expect(copyShareLink(undefined)).resolves.toBe('https://host/appverse#/repo/foo');
+    expect(writeText).toHaveBeenCalledWith('https://host/appverse#/repo/foo');
+  });
+
+  it('rejects when the clipboard API is unavailable, so "Copied!" is not shown', async () => {
+    vi.stubGlobal('navigator', {});
+    await expect(copyShareLink('https://host/appverse/repo/foo')).rejects.toThrow();
+  });
+
+  it('rejects when the clipboard write fails', async () => {
+    writeText.mockImplementation(() => Promise.reject(new Error('denied')));
+    await expect(copyShareLink('https://host/appverse/repo/foo')).rejects.toThrow('denied');
   });
 });

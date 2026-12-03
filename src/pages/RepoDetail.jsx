@@ -143,8 +143,8 @@ export default function RepoDetail() {
           backLabel="Back to Monorepos"
           usingButtonLabel="Using Monorepos"
           usingButtonUrl={usingDocsUrl}
-          shareTitle={repo.title}
           shareUrl={shareUrl}
+          onShare={(url) => track('share_link_copy', { repo_slug: slug, share_url: url })}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-8">
