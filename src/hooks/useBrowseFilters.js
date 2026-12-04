@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { KIND_ACCESSORS } from '../utils/browseKinds';
+import { stripHtml } from '../utils/stripHtml';
 
 /**
  * Apply search + filters to a list of items (software, repos, or bundles).
@@ -271,10 +272,4 @@ export function appMatchesFilters(app, item, filters, repoOrgByRepoId = {}) {
     if (!f.tags.every(name => names.has(name))) return false;
   }
   return true;
-}
-
-function stripHtml(html) {
-  if (typeof html !== 'string') return '';
-  // Strip tags. Defensive — html may be empty/null.
-  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }

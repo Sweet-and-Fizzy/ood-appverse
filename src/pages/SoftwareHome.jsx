@@ -8,7 +8,7 @@ import { useAppverseData } from '../hooks/useAppverseData';
 import { useBrowseFilters, appMatchesFilters, buildRepoOrgByRepoId } from '../hooks/useBrowseFilters';
 import { useTracking } from '../hooks/useTracking';
 import { deriveAvailableOptions } from '../utils/deriveFilterOptions';
-import { getMatchedApps } from '../utils/matchedApps';
+import { getMatchReasons } from '../utils/matchedApps';
 import ErrorMessage from '../components/common/ErrorMessage';
 import SearchBar from '../components/home/SearchBar';
 import FilterSidebar from '../components/home/FilterSidebar';
@@ -175,18 +175,19 @@ export default function SoftwareHome() {
     software,
   });
 
-  // When searching, note which apps made each card match (by app title or
-  // app tag) so the card can list them. Only apps that also meet every active
-  // sidebar filter are listed (D8-3116).
+  // When searching, note why each card matched (app title/tag, own tags,
+  // topics, description; D8-3117) so the card can explain it. Only apps that
+  // also meet every active sidebar filter are listed (D8-3116).
   const trimmedQuery = searchQuery.trim();
   const repoOrgByRepoId = useMemo(() => buildRepoOrgByRepoId(repos), [repos]);
   const softwareWithMatches = useMemo(() => {
     if (!trimmedQuery) return filteredSoftware;
     return filteredSoftware.map(item => ({
       ...item,
-      matchedApps: getMatchedApps(
+      matchReasons: getMatchReasons(
         item,
         trimmedQuery,
+        'software',
         (app) => appMatchesFilters(app, item, activeFilters, repoOrgByRepoId)
       ),
     }));
