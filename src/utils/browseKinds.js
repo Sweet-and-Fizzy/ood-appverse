@@ -6,11 +6,14 @@
  * share ONE definition instead of duplicating `if (kind === ...)` branches.
  *
  *   memberApps(item) -> Array of the item's member app objects (each may carry
- *                       softwareId, appTypes[], tags[]).
+ *                       softwareId, appTypes[], tags[]). Member-app tags are
+ *                       IMPLEMENTATION tags (containerized, docker, ...).
  *   ownTopics(item)  -> Array of the item's OWN topic terms ({id,name}). Only
  *                       software has these; containers get topics through their
  *                       member apps' parent software.
- *   ownTags(item)    -> Array of the item's OWN tag terms ({id,name}).
+ *   ownTags(item)    -> Array of the item's OWN software-level SUBJECT tag terms
+ *                       ({id,name}). Containers get subject tags through their
+ *                       member apps' parent software (softwareId join).
  *   ownOrg(item)     -> The item's OWN organization term ({id,name}) or null.
  *   orgThroughApps   -> true when organization is reached via member apps'
  *                       parent repo (software kind) rather than item.ownOrg.
