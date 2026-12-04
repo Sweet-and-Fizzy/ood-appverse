@@ -113,13 +113,25 @@ export default function ReposHome() {
   // RepoDetail/AppRow — this filter is display-only.)
   const monorepos = (repos || []).filter((r) => (r.apps?.length ?? 0) > 1);
 
+  // Available filter options reflect the STRUCTURAL candidate set (monorepos),
+  // NOT the search/facet-filtered result, so facets stay stable as the user
+  // selects. Only options reachable from a displayed monorepo appear.
+  const availableOptions = useMemo(
+    () => deriveAvailableOptions(monorepos, 'repo', { software, repos }),
+    [monorepos, software, repos]
+  );
+
+  // Stale tag values (e.g. old ?tags=containerized links, now an implementation
+  // tag) are dropped so they stop filtering instead of returning zero results.
+  const validTags = new Set(availableOptions.tags.map(t => t.name));
   const displayedRepos = useBrowseFilters(monorepos, {
     kind: 'repo',
     searchQuery,
     filters: {
       topics: filters.topics || [],
       appType: filters.appType || [],
-      tags: filters.tags || [],
+      implementation: filters.implementation || [],
+      tags: (filters.tags || []).filter(name => validTags.has(name)),
       organizations: filters.organizations || [],
     },
     repos,
@@ -138,14 +150,6 @@ export default function ReposHome() {
       matchReasons: getMatchReasons(item, trimmedQuery, 'repo'),
     }));
   }, [displayedRepos, trimmedQuery]);
-
-  // Available filter options reflect the STRUCTURAL candidate set (monorepos),
-  // NOT the search/facet-filtered result, so facets stay stable as the user
-  // selects. Only options reachable from a displayed monorepo appear.
-  const availableOptions = useMemo(
-    () => deriveAvailableOptions(monorepos, 'repo', { software, repos }),
-    [monorepos, software, repos]
-  );
 
   if (error) return <ErrorMessage error={error} onRetry={refetch} />;
 

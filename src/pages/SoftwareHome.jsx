@@ -143,14 +143,27 @@ export default function SoftwareHome() {
     setSearchParams(newParams);
   }, [filters, searchQuery, setSearchParams, track]);
 
+  // Available options reflect the full software candidate set (not the
+  // search/facet-filtered result), so facets stay stable while filtering.
+  const availableOptions = useMemo(
+    () => deriveAvailableOptions(software, 'software', { software, repos }),
+    [software, repos]
+  );
+
   // Apply search and filters via the unified hook.
   // The hook reads software[].apps[] which the static cache now nests inline.
-  const activeFilters = useMemo(() => ({
-    topics: filters.topics || [],
-    appType: filters.appType || [],
-    tags: filters.tags || [],
-    organizations: filters.organizations || [],
-  }), [filters]);
+  // Stale tag values (e.g. old ?tags=containerized links, now an implementation
+  // tag) are dropped so they stop filtering instead of returning zero results.
+  const activeFilters = useMemo(() => {
+    const validTags = new Set(availableOptions.tags.map(t => t.name));
+    return {
+      topics: filters.topics || [],
+      appType: filters.appType || [],
+      implementation: filters.implementation || [],
+      tags: (filters.tags || []).filter(name => validTags.has(name)),
+      organizations: filters.organizations || [],
+    };
+  }, [filters, availableOptions]);
   const filteredSoftware = useBrowseFilters(software, {
     kind: 'software',
     searchQuery,
@@ -161,13 +174,6 @@ export default function SoftwareHome() {
     repos,
     software,
   });
-
-  // Available options reflect the full software candidate set (not the
-  // search/facet-filtered result), so facets stay stable while filtering.
-  const availableOptions = useMemo(
-    () => deriveAvailableOptions(software, 'software', { software, repos }),
-    [software, repos]
-  );
 
   // When searching, note why each card matched (app title/tag, own tags,
   // topics, description; D8-3117) so the card can explain it. Only apps that
