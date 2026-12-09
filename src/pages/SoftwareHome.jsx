@@ -8,7 +8,7 @@ import { useAppverseData } from '../hooks/useAppverseData';
 import { useBrowseFilters, appMatchesFilters, buildRepoOrgByRepoId } from '../hooks/useBrowseFilters';
 import { useTracking } from '../hooks/useTracking';
 import { deriveAvailableOptions } from '../utils/deriveFilterOptions';
-import { getMatchedApps } from '../utils/matchedApps';
+import { getMatchReasons } from '../utils/matchedApps';
 import ErrorMessage from '../components/common/ErrorMessage';
 import SearchBar from '../components/home/SearchBar';
 import FilterSidebar from '../components/home/FilterSidebar';
@@ -143,14 +143,27 @@ export default function SoftwareHome() {
     setSearchParams(newParams);
   }, [filters, searchQuery, setSearchParams, track]);
 
+  // Available options reflect the full software candidate set (not the
+  // search/facet-filtered result), so facets stay stable while filtering.
+  const availableOptions = useMemo(
+    () => deriveAvailableOptions(software, 'software', { software, repos }),
+    [software, repos]
+  );
+
   // Apply search and filters via the unified hook.
   // The hook reads software[].apps[] which the static cache now nests inline.
-  const activeFilters = useMemo(() => ({
-    topics: filters.topics || [],
-    appType: filters.appType || [],
-    tags: filters.tags || [],
-    organizations: filters.organizations || [],
-  }), [filters]);
+  // Stale tag values (e.g. old ?tags=containerized links, now an implementation
+  // tag) are dropped so they stop filtering instead of returning zero results.
+  const activeFilters = useMemo(() => {
+    const validTags = new Set(availableOptions.tags.map(t => t.name));
+    return {
+      topics: filters.topics || [],
+      appType: filters.appType || [],
+      implementation: filters.implementation || [],
+      tags: (filters.tags || []).filter(name => validTags.has(name)),
+      organizations: filters.organizations || [],
+    };
+  }, [filters, availableOptions]);
   const filteredSoftware = useBrowseFilters(software, {
     kind: 'software',
     searchQuery,
@@ -162,25 +175,19 @@ export default function SoftwareHome() {
     software,
   });
 
-  // Available options reflect the full software candidate set (not the
-  // search/facet-filtered result), so facets stay stable while filtering.
-  const availableOptions = useMemo(
-    () => deriveAvailableOptions(software, 'software', { software, repos }),
-    [software, repos]
-  );
-
-  // When searching, note which apps made each card match (by app title or
-  // app tag) so the card can list them. Only apps that also meet every active
-  // sidebar filter are listed (D8-3116).
+  // When searching, note why each card matched (app title/tag, own tags,
+  // topics, description; D8-3117) so the card can explain it. Only apps that
+  // also meet every active sidebar filter are listed (D8-3116).
   const trimmedQuery = searchQuery.trim();
   const repoOrgByRepoId = useMemo(() => buildRepoOrgByRepoId(repos), [repos]);
   const softwareWithMatches = useMemo(() => {
     if (!trimmedQuery) return filteredSoftware;
     return filteredSoftware.map(item => ({
       ...item,
-      matchedApps: getMatchedApps(
+      matchReasons: getMatchReasons(
         item,
         trimmedQuery,
+        'software',
         (app) => appMatchesFilters(app, item, activeFilters, repoOrgByRepoId)
       ),
     }));
