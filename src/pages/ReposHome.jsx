@@ -9,6 +9,7 @@ import SearchBar from '../components/home/SearchBar';
 import FilterSidebar from '../components/home/FilterSidebar';
 import FilterDrawer from '../components/home/FilterDrawer';
 import RepoGrid from '../components/home/RepoGrid';
+import { getMatchReasons } from '../utils/matchedApps';
 import { deriveAvailableOptions } from '../utils/deriveFilterOptions';
 import { ChevronLeft, ChevronRight } from 'react-bootstrap-icons';
 
@@ -112,13 +113,25 @@ export default function ReposHome() {
   // RepoDetail/AppRow — this filter is display-only.)
   const monorepos = (repos || []).filter((r) => (r.apps?.length ?? 0) > 1);
 
+  // Available filter options reflect the STRUCTURAL candidate set (monorepos),
+  // NOT the search/facet-filtered result, so facets stay stable as the user
+  // selects. Only options reachable from a displayed monorepo appear.
+  const availableOptions = useMemo(
+    () => deriveAvailableOptions(monorepos, 'repo', { software, repos }),
+    [monorepos, software, repos]
+  );
+
+  // Stale tag values (e.g. old ?tags=containerized links, now an implementation
+  // tag) are dropped so they stop filtering instead of returning zero results.
+  const validTags = new Set(availableOptions.tags.map(t => t.name));
   const displayedRepos = useBrowseFilters(monorepos, {
     kind: 'repo',
     searchQuery,
     filters: {
       topics: filters.topics || [],
       appType: filters.appType || [],
-      tags: filters.tags || [],
+      implementation: filters.implementation || [],
+      tags: (filters.tags || []).filter(name => validTags.has(name)),
       organizations: filters.organizations || [],
     },
     repos,
@@ -127,13 +140,16 @@ export default function ReposHome() {
   // Track the count actually shown.
   resultCountRef.current = displayedRepos.length;
 
-  // Available filter options reflect the STRUCTURAL candidate set (monorepos),
-  // NOT the search/facet-filtered result, so facets stay stable as the user
-  // selects. Only options reachable from a displayed monorepo appear.
-  const availableOptions = useMemo(
-    () => deriveAvailableOptions(monorepos, 'repo', { software, repos }),
-    [monorepos, software, repos]
-  );
+  // When searching, note why each card matched (D8-3117). Sidebar filters
+  // don't affect this.
+  const trimmedQuery = searchQuery.trim();
+  const reposWithMatches = useMemo(() => {
+    if (!trimmedQuery) return displayedRepos;
+    return displayedRepos.map(item => ({
+      ...item,
+      matchReasons: getMatchReasons(item, trimmedQuery, 'repo'),
+    }));
+  }, [displayedRepos, trimmedQuery]);
 
   if (error) return <ErrorMessage error={error} onRetry={refetch} />;
 
@@ -203,7 +219,7 @@ export default function ReposHome() {
             </div>
           )}
           <div className="flex-1 min-w-0">
-            <RepoGrid repos={displayedRepos} loading={loading} />
+            <RepoGrid repos={reposWithMatches} loading={loading} searchQuery={trimmedQuery} />
           </div>
         </div>
       </div>
