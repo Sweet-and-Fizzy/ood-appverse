@@ -694,7 +694,9 @@ decision. Both follow the
 **Sending your app.** On your app's card, click **Send for review**. The
 card shows where the review is: Submitted, In review, Decision, Live. If you
 need to stop the review, for example to make a large change first, click
-**Withdraw from review…** and send it again when you're ready.
+**Withdraw from review…** and send it again when you're ready. If the app is
+already listed, its card shows "Published, review pending" while the update
+is reviewed.
 
 **The decision.** The reviewer emails you the decision. Replying to that
 email reaches the reviewer directly. Once the decision is sent you can read
@@ -722,7 +724,9 @@ reviewer dismissed and the reviewer's internal notes are never public.
 automatically every few hours. Clicking **Re-sync from GitHub** on the card
 pulls your changes in right away. When you publish a new release (or a new
 tag, if the repository doesn't use releases), that version is reviewed the
-same way, and the current version stays live while it is.
+same way, and the current version stays live while it is. If the update is
+sent back or declined, the listed version stays in the catalog. Fix the
+update on GitHub, then click **Re-submit** on the card.
 
 ### Maintenance
 
