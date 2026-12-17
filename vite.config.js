@@ -11,7 +11,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
 
     test: {
-      // Pure-function + hook-logic unit tests; no DOM needed.
+      // Most tests need no DOM. One that does starts with
+      // `// @vitest-environment jsdom`.
       environment: 'node',
       include: ['src/**/*.test.{js,jsx}'],
     },
