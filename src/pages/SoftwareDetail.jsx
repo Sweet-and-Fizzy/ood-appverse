@@ -8,7 +8,7 @@
  * - ?app=<slug|uuid> - Expands the README for a specific app
  */
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { useParams, useSearchParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, useLocation, Link } from 'react-router-dom';
 import { Link45deg, Check2 } from 'react-bootstrap-icons';
 import { fetchAppsBySoftware } from '../utils/api';
 
@@ -18,6 +18,7 @@ import { useAppverseData } from '../hooks/useAppverseData';
 import { useConfig } from '../contexts/ConfigContext';
 import { useTracking } from '../hooks/useTracking';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { backLink } from '../utils/backLink';
 import { slugify } from '../utils/slugify';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import ErrorMessage from '../components/common/ErrorMessage';
@@ -27,6 +28,8 @@ import AppList from '../components/detail/AppList';
 export default function SoftwareDetail() {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { state } = useLocation();
+  const back = backLink(state, '/');
 
   const config = useConfig();
   const { getSoftwareBySlug, loading: contextLoading } = useAppverseData();
@@ -180,7 +183,7 @@ export default function SoftwareDetail() {
       newParams.set('app', appSlug || appId);
     }
 
-    setSearchParams(newParams, { replace: true });
+    setSearchParams(newParams, { replace: true, state });
   };
 
   // Build canonical share URL (Drupal node path, not SPA hash)
@@ -239,7 +242,7 @@ export default function SoftwareDetail() {
         {/* Header row with back link and add app button */}
         <div className="flex items-center justify-between mb-6">
           <Link
-            to="/"
+            to={back.to}
             className="inline-flex items-center gap-1.5 text-appverse-black hover:text-appverse-red transition-colors"
           >
             <svg
@@ -255,7 +258,7 @@ export default function SoftwareDetail() {
                 d="M15 19l-7-7 7-7"
               />
             </svg>
-            Back to Software
+            {back.label}
           </Link>
           <div className="flex items-center gap-3">
             <button

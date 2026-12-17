@@ -53,7 +53,7 @@ function TabHelp({ label, text }) {
         onBlur={() => setOpen(false)}
         onClick={() => setOpen(true)}
         onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
-        className="p-1.5 text-gray-600 hover:text-appverse-black rounded-full"
+        className="p-1 sm:p-1.5 text-gray-600 hover:text-appverse-black rounded-full"
       >
         <InfoCircle className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
@@ -74,7 +74,7 @@ export default function BrowseTabs({ counts }) {
   const track = useTracking();
 
   return (
-    <nav aria-label="Catalog" className="relative flex flex-wrap items-end gap-x-4 sm:gap-x-6">
+    <nav aria-label="Catalog" className="relative flex flex-wrap items-end gap-x-3 sm:gap-x-6">
       {TABS.map(({ key, label, to, Icon, count, help }) => {
         const current = key === active;
         const total = count ? counts?.[count] : undefined;
@@ -84,7 +84,7 @@ export default function BrowseTabs({ counts }) {
               to={{ pathname: to, search }}
               aria-current={current ? 'page' : undefined}
               onClick={() => { if (!current) track('tab_switch', { from: active, to: key }); }}
-              className={`inline-flex items-center gap-2 -mb-px py-3 border-b-[3px] font-sans font-semibold no-underline hover:text-appverse-black ${
+              className={`inline-flex items-center gap-1 sm:gap-2 -mb-px py-3 border-b-[3px] font-sans text-sm sm:text-base font-semibold no-underline hover:text-appverse-black ${
                 current ? 'border-appverse-red text-appverse-black' : 'border-transparent text-gray-600 hover:border-appverse-gray'
               }`}
             >
@@ -93,7 +93,7 @@ export default function BrowseTabs({ counts }) {
               {total !== undefined && (
                 <span
                   data-testid="tab-count"
-                  className={`min-w-[1.5rem] px-2 py-0.5 rounded-full text-center text-xs font-bold ${
+                  className={`sm:min-w-[1.5rem] px-1.5 sm:px-2 py-0.5 rounded-full text-center text-xs font-bold ${
                     current ? 'bg-appverse-black text-white' : 'bg-gray-200 text-appverse-black'
                   }`}
                 >{total}</span>

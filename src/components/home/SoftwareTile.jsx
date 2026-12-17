@@ -9,6 +9,7 @@
  * @param {string} searchQuery - Current search text, used to highlight matches
  */
 import { Link } from 'react-router-dom';
+import { useCameFrom } from '../../utils/backLink';
 import { slugify } from '../../utils/slugify';
 import CatalogCard from './CatalogCard';
 import MatchReasons from './MatchReasons';
@@ -16,6 +17,7 @@ import { useTracking } from '../../hooks/useTracking';
 
 export default function SoftwareTile({ software, searchQuery = '' }) {
   const track = useTracking();
+  const cameFrom = useCameFrom();
   const title = software.title || 'Untitled Software';
   const { logoUrl, matchReasons } = software;
   const appCount = software.appCount || 0;
@@ -55,6 +57,7 @@ export default function SoftwareTile({ software, searchQuery = '' }) {
             <li key={app.id}>
               <Link
                 to={`/${slug}?app=${encodeURIComponent(app.id)}`}
+                state={cameFrom}
                 className="relative z-10 text-sm text-appverse-black underline break-words hover:text-appverse-red"
               >{app.title || 'Untitled App'}</Link>
             </li>

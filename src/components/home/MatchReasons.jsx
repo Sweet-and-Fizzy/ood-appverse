@@ -19,6 +19,7 @@
  * @param {Function} track - Tracking function from useTracking
  */
 import { Link } from 'react-router-dom';
+import { useCameFrom } from '../../utils/backLink';
 import { splitOnMatch, matchedAppsLabel, visibleMatches } from '../../utils/matchedApps';
 
 const MAX_MATCHED_APPS = 3;
@@ -48,6 +49,7 @@ export default function MatchReasons({
   trackContext = {},
   track = () => {},
 }) {
+  const cameFrom = useCameFrom();
   if (!reasons) return null;
 
   const apps = reasons.apps || [];
@@ -81,6 +83,7 @@ export default function MatchReasons({
                   <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <Link
                       to={`${appLinkBase}?app=${encodeURIComponent(app.id)}`}
+                      state={cameFrom}
                       data-testid="matched-app-link"
                       className="relative z-10 min-w-0 text-sm text-appverse-black underline break-words line-clamp-2 hover:text-appverse-red"
                       onClick={() => track('matched_app_click', {

@@ -17,10 +17,12 @@
  * @param {React.ReactNode} [children] - Shown under the count
  */
 import { Link } from 'react-router-dom';
+import { useCameFrom } from '../../utils/backLink';
 
 const CARD_CLASS = 'border border-[#1a1a1a] rounded-xl bg-white px-5 py-6 min-h-[180px]';
 
 export default function CatalogCard({ to, title, appCount, picture, onClick, children, ...rest }) {
+  const cameFrom = useCameFrom();
   return (
     <div
       {...rest}
@@ -28,7 +30,7 @@ export default function CatalogCard({ to, title, appCount, picture, onClick, chi
     >
       <div className="h-[60px] w-full flex items-center justify-center">{picture}</div>
       <h3 className="text-lg leading-snug font-sans font-bold text-center text-appverse-black line-clamp-2">
-        <Link to={to} className="no-underline after:absolute after:inset-0 after:rounded-xl" onClick={onClick}>
+        <Link to={to} state={cameFrom} className="no-underline after:absolute after:inset-0 after:rounded-xl" onClick={onClick}>
           {title}
         </Link>
       </h3>

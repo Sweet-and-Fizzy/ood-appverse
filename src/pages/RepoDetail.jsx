@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Globe, Book } from 'react-bootstrap-icons';
 import { useAppverseData } from '../hooks/useAppverseData';
 import { useTracking } from '../hooks/useTracking';
 import { useConfig } from '../contexts/ConfigContext';
 import { fetchAppsByRepo } from '../utils/api';
+import { backLink } from '../utils/backLink';
 import { resolveRepoApps } from '../utils/resolveRepoApps';
 import ErrorMessage from '../components/common/ErrorMessage';
 import LoadingSpinner from '../components/common/LoadingSpinner';
@@ -16,6 +17,8 @@ export default function RepoDetail() {
   const { slug } = useParams();
   const { repos, loading, error, refetch, getRepoBySlug } = useAppverseData();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { state } = useLocation();
+  const back = backLink(state, '/repos');
   const expandedAppSlug = searchParams.get('app');
   const track = useTracking();
   // Page container; used to find app rows inside the shadow root (see the
@@ -128,7 +131,7 @@ export default function RepoDetail() {
       const key = target?.slug || target?.id || appId;
       newParams.set('app', key);
     }
-    setSearchParams(newParams);
+    setSearchParams(newParams, { state });
   };
 
   // Hardcoded for now; can become a ConfigContext key in a follow-up
@@ -139,8 +142,8 @@ export default function RepoDetail() {
     <div ref={pageRef} className="mb-4 bg-white">
       <div className="mx-6 mt-6">
         <DetailHeader
-          backTo="/repos"
-          backLabel="Back to Monorepos"
+          backTo={back.to}
+          backLabel={back.label}
           usingButtonLabel="Using Monorepos"
           usingButtonUrl={usingDocsUrl}
           shareUrl={shareUrl}
