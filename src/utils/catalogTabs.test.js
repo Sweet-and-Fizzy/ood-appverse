@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { catalogTabs, catalogItems, withSelected } from './catalogTabs';
+import { catalogTabs, catalogItems, withSelected, usefulOptions } from './catalogTabs';
 
 const tag = (name) => ({ id: name, name });
 const app = (id, tags = [], more = {}) => ({ id, title: id, appTypes: [], tags: tags.map(tag), ...more });
@@ -92,5 +92,18 @@ describe('withSelected', () => {
     const out = withSelected(options, { ...none, tags: ['python', 'r'] });
     expect(out.tags.map((t) => t.name)).toEqual(['python', 'r']);
     expect(options.tags).toHaveLength(1);
+  });
+});
+
+describe('usefulOptions', () => {
+  const term = (name) => ({ id: name, name });
+  const cards = [
+    { id: 'a', title: 'A', topics: [term('python'), term('teaching')], apps: [{ id: '1', tags: [term('classroom')] }] },
+    { id: 'b', title: 'B', topics: [term('teaching')], apps: [{ id: '2', tags: [term('classroom')] }] },
+  ];
+  const options = { topics: [term('python'), term('teaching')], implementation: [term('classroom')] };
+
+  it('leaves out options every card has, which would change nothing', () => {
+    expect(usefulOptions(options, cards, 'software')).toEqual({ topics: [term('python')], implementation: [] });
   });
 });

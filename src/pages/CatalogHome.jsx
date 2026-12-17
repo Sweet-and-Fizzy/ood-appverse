@@ -11,7 +11,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAppverseData } from '../hooks/useAppverseData';
 import { appMatchesFilters, buildRepoOrgByRepoId } from '../hooks/useBrowseFilters';
 import { useTracking } from '../hooks/useTracking';
-import { catalogItems, catalogTabs, knownFilters, withSelected } from '../utils/catalogTabs';
+import { catalogItems, catalogTabs, knownFilters, usefulOptions, withSelected } from '../utils/catalogTabs';
 import { deriveAvailableOptions } from '../utils/deriveFilterOptions';
 import { getMatchReasons } from '../utils/matchedApps';
 import ErrorMessage from '../components/common/ErrorMessage';
@@ -165,12 +165,14 @@ export default function CatalogHome({ tab }) {
   );
 
   // The filters on offer are those the open tab's cards can match, before any
-  // search or filter, so the list stays put while filtering. A filter carried
+  // search or filter, so the list stays put while filtering. One that every
+  // card has is left out, as it would change nothing. A filter carried
   // from another tab is listed too, so it can be cleared.
-  const availableOptions = useMemo(
-    () => withSelected(deriveAvailableOptions(items[tab], kind, { software, repos }), activeFilters),
-    [items, tab, kind, software, repos, activeFilters]
+  const tabOptions = useMemo(
+    () => usefulOptions(deriveAvailableOptions(items[tab], kind, { software, repos }), items[tab], kind, { software, repos }),
+    [items, tab, kind, software, repos]
   );
+  const availableOptions = useMemo(() => withSelected(tabOptions, activeFilters), [tabOptions, activeFilters]);
 
   // When searching, note why each card matched (app title/tag, own tags,
   // topics, description; D8-3117) so the card can explain it. Software lists
@@ -214,13 +216,13 @@ export default function CatalogHome({ tab }) {
               href="https://openondemand.connectci.org/appverse-contributor-documentation#support"
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full sm:w-auto text-center lg:flex-shrink-0 py-3 px-6 border-2 border-appverse-red text-appverse-red font-sans font-semibold rounded-appverse hover:bg-appverse-red hover:text-white transition-colors"
+              className="w-full sm:w-auto text-center lg:flex-shrink-0 px-4 py-2 border border-appverse-red text-appverse-red font-sans font-semibold rounded-appverse hover:bg-appverse-red hover:text-white transition-colors"
             >
               App Support
             </a>
             <a
               href="/appverse/add-repo"
-              className="w-full sm:w-auto text-center lg:flex-shrink-0 py-3 px-6 bg-appverse-red text-white font-sans font-semibold rounded-appverse hover:bg-red-700 transition-colors"
+              className="w-full sm:w-auto text-center lg:flex-shrink-0 px-4 py-2 border border-transparent bg-appverse-red text-white font-sans font-semibold rounded-appverse hover:bg-red-700 transition-colors"
             >
               Add an app
             </a>
@@ -230,7 +232,7 @@ export default function CatalogHome({ tab }) {
 
       {/* Tabs, filters and search */}
       <div className="mx-6 my-6 flex flex-wrap items-end justify-between gap-x-6 border-b border-appverse-gray">
-        <BrowseTabs counts={loading ? undefined : { apps: shown.apps.length, repos: shown.repos.length }} />
+        <BrowseTabs counts={loading ? undefined : { apps: shown.apps.length, repos: shown.repos.length, classroom: shown.classroom.length }} />
         <div className="flex items-center gap-3 w-full sm:w-auto py-2">
           <button
             type="button"
@@ -252,17 +254,16 @@ export default function CatalogHome({ tab }) {
 
       {tab === 'repos' && (
         <p role="note" className="mx-6 mb-6 bg-appverse-pink border-l-4 border-appverse-red rounded-appverse px-4 py-3 text-sm font-sans text-appverse-black">
-          <span className="font-semibold">The Monorepo feature is new.</span>{' '}
-          We'd love your feedback — please{' '}
+          <span className="font-semibold">Monorepos are repositories that ship more than one app.</span>{' '}
+          Browse them to install a related set of apps together. This is a new feature, and{' '}
           <a
             href="https://openondemand.connectci.org/affinity-groups/ood-appverse"
             target="_blank"
             rel="noopener noreferrer"
             className="text-appverse-red underline hover:no-underline"
           >
-            let us know
-          </a>{' '}
-          if you have any thoughts or run into issues.
+            we'd love your feedback
+          </a>.
         </p>
       )}
 

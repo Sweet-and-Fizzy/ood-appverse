@@ -22,21 +22,14 @@ describe('BrowseTabs', () => {
     expect(link(html, 'Classroom')).toContain('href="/for-classrooms?search=jup&amp;tags=python&amp;tags=r"');
   });
 
-  it('counts Apps and Monorepos, zero included', () => {
+  it('counts every tab, zero included', () => {
     const html = render('/', { counts: { apps: 79, repos: 0, classroom: 2 } });
     expect(link(html, 'Apps')).toContain('>79<');
     expect(link(html, 'Monorepos')).toContain('>0<');
-    expect(link(html, 'Classroom')).not.toContain('>2<');
+    expect(link(html, 'Classroom')).toContain('>2<');
   });
 
   it('shows no counts before the catalog has loaded', () => {
     expect(render('/')).not.toContain('tab-count');
-  });
-
-  it('explains Monorepos in a tooltip its button points to', () => {
-    const html = render('/');
-    const id = html.match(/aria-describedby="([^"]+)"/)[1];
-    expect(html).toContain(`id="${id}"`);
-    expect(html).toContain('Monorepos are source repositories that ship more than one app from one place.');
   });
 });

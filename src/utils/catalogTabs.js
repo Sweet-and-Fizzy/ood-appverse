@@ -80,6 +80,27 @@ export function catalogTabs(items, { software = [], repos = [], searchQuery = ''
 }
 
 /**
+ * The filter options that can change what a tab lists.
+ *
+ * An option every card has changes nothing when it is ticked, which looks
+ * broken. It happens on the small tabs: every Classroom card has some in common.
+ *
+ * @param {Object} options - From deriveAvailableOptions().
+ * @param {Array} cards - The tab's items before any search or filter.
+ * @param {'software'|'repo'} kind
+ * @param {Object} [context]
+ * @param {Array} [context.software] - As for catalogTabs().
+ * @param {Array} [context.repos]
+ * @returns {Object} Options by key.
+ */
+export function usefulOptions(options, cards, kind, { software = [], repos = [] } = {}) {
+  return Object.fromEntries(Object.entries(options).map(([key, terms]) => [
+    key,
+    terms.filter(({ name }) => applyBrowseFilters(cards, { kind, software, repos, filters: { [key]: [name] } }).length < cards.length),
+  ]));
+}
+
+/**
  * Filter options with every selected one present.
  *
  * @param {Object} options - From deriveAvailableOptions().

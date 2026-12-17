@@ -263,7 +263,7 @@ export default function SoftwareDetail() {
           <div className="flex items-center gap-3">
             <button
               onClick={handleCopyLink}
-              className="py-3 px-6 border-2 border-appverse-red text-appverse-red font-sans font-semibold rounded-appverse hover:bg-appverse-red hover:text-white transition-colors inline-flex items-center gap-2"
+              className="px-4 py-2 border border-appverse-red text-appverse-red font-sans font-semibold rounded-appverse hover:bg-appverse-red hover:text-white transition-colors inline-flex items-center gap-2"
             >
               {copied ? (
                 <>
@@ -279,7 +279,7 @@ export default function SoftwareDetail() {
             </button>
             <a
               href="/appverse/add-repo"
-              className="py-3 px-6 bg-appverse-red text-white font-sans font-semibold rounded-appverse hover:bg-red-700 transition-colors"
+              className="px-4 py-2 border border-transparent bg-appverse-red text-white font-sans font-semibold rounded-appverse hover:bg-red-700 transition-colors"
             >
               Add an app
             </a>
