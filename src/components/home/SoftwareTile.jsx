@@ -70,7 +70,8 @@ export default function SoftwareTile({ software, searchQuery = '' }) {
           onClick={() => track('software_click', {
             software_title: softwareTitle,
             software_slug: slug,
-            app_count: appCount
+            app_count: appCount,
+            search_query: searchQuery || undefined
           })}
         >
           {softwareTitle}

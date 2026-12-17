@@ -238,7 +238,7 @@ export default function AppRow({ app, isExpanded, onToggle, hideRepoLevel = fals
               )}
               <p className="flex items-center justify-between">
                 <span><span className="font-bold">{flagCount}</span> reported usages</span>
-                {nid && <FlagButton appId={appId} nid={nid} compact />}
+                {nid && <FlagButton appId={appId} nid={nid} trackContext={appParams} compact />}
               </p>
               {!hideRepoLevel && formattedDate && (
                 <p><span className="font-bold">{formattedDate}</span> last commit</p>
@@ -308,7 +308,7 @@ export default function AppRow({ app, isExpanded, onToggle, hideRepoLevel = fals
               )}
               <p className="flex items-center justify-between">
                 <span><span className="font-bold">{flagCount}</span> reported usages</span>
-                {nid && <FlagButton appId={appId} nid={nid} compact />}
+                {nid && <FlagButton appId={appId} nid={nid} trackContext={appParams} compact />}
               </p>
               {!hideRepoLevel && formattedDate && (
                 <p><span className="font-bold">{formattedDate}</span> last commit</p>

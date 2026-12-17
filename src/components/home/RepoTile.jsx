@@ -44,6 +44,7 @@ export default function RepoTile({ repo, searchQuery = '' }) {
               repo_title: repo.title,
               repo_slug: repo.slug,
               repo_id: repo.id,
+              search_query: searchQuery || undefined,
             })}
           >
             {repo.title}

@@ -12,7 +12,7 @@ import { Plus, FlagFill } from 'react-bootstrap-icons';
 import { useFlag } from '../../contexts/FlagContext';
 import { useTracking } from '../../hooks/useTracking';
 
-export default function FlagButton({ appId, nid, compact = false, className = '' }) {
+export default function FlagButton({ appId, nid, compact = false, className = '', trackContext = {} }) {
   const { authenticated, loading, isFlagged, isPending, toggleFlag, siteBaseUrl } = useFlag();
   const track = useTracking();
 
@@ -32,7 +32,7 @@ export default function FlagButton({ appId, nid, compact = false, className = ''
       return;
     }
 
-    track('flag_app', { app_id: appId, action: flagged ? 'unflag' : 'flag' });
+    track('flag_app', { ...trackContext, app_id: appId, action: flagged ? 'unflag' : 'flag' });
     toggleFlag(appId, nid);
   };
 
