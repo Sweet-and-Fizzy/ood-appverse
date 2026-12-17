@@ -88,13 +88,23 @@ export default function AppRow({ app, isExpanded, onToggle, hideRepoLevel = fals
       })
     : null;
 
+  // What every event about this app reports, so a click can be tied to its
+  // software and repo.
+  const appParams = {
+    app_title: title,
+    app_id: app.id,
+    software_title: implementedSoftware?.title,
+    software_slug: implementedSoftware ? slugify(implementedSoftware.title) : undefined,
+    repo_slug: parentRepo?.slug,
+  };
+
   // Reusable button components to avoid duplication
   const ViewRepoButton = () => githubUrl && (
     <a
       href={githubUrl}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={() => track('view_repo', { app_title: title, github_url: githubUrl })}
+      onClick={() => track('view_repo', { ...appParams, scope: 'app', github_url: githubUrl })}
       className="inline-flex items-center gap-2 text-appverse-black visited:text-appverse-black hover:text-gray-600 transition-colors font-sans font-semibold text-sm whitespace-nowrap"
     >
       <span className="grid place-items-center w-5 h-5 rounded-full bg-appverse-red">
@@ -109,7 +119,7 @@ export default function AppRow({ app, isExpanded, onToggle, hideRepoLevel = fals
       href={`${githubUrl}/issues`}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={() => track('report_issue', { app_title: title, github_url: githubUrl })}
+      onClick={() => track('report_issue', { ...appParams, github_url: githubUrl })}
       className="inline-flex items-center gap-2 text-appverse-black visited:text-appverse-black hover:text-gray-600 transition-colors font-sans font-semibold text-sm whitespace-nowrap"
     >
       <span className="grid place-items-center w-5 h-5 rounded-full bg-appverse-red">
@@ -122,7 +132,7 @@ export default function AppRow({ app, isExpanded, onToggle, hideRepoLevel = fals
   const ShowReadmeButton = ({ className = '' }) => readme && (
     <button
       onClick={() => {
-        track('readme_toggle', { app_title: title, action: isExpanded ? 'collapse' : 'expand' });
+        track('readme_toggle', { ...appParams, scope: 'app', action: isExpanded ? 'collapse' : 'expand' });
         onToggle();
       }}
       className={`inline-flex items-center gap-2 text-appverse-black hover:text-gray-600 transition-colors font-sans font-semibold text-sm whitespace-nowrap focus:outline-none ${className}`}
@@ -141,10 +151,7 @@ export default function AppRow({ app, isExpanded, onToggle, hideRepoLevel = fals
   const SoftwareLink = () => implementedSoftware && (
     <Link
       to={`/${slugify(implementedSoftware.title)}`}
-      onClick={() => track('software_click_from_app', {
-        app_title: title,
-        software_title: implementedSoftware.title,
-      })}
+      onClick={() => track('software_click_from_app', appParams)}
       className="inline-flex items-center gap-1.5 text-sm font-sans text-appverse-black hover:text-gray-600 transition-colors"
     >
       {implementedSoftware.logoUrl && (
@@ -231,7 +238,7 @@ export default function AppRow({ app, isExpanded, onToggle, hideRepoLevel = fals
               )}
               <p className="flex items-center justify-between">
                 <span><span className="font-bold">{flagCount}</span> reported usages</span>
-                {nid && <FlagButton appId={appId} nid={nid} compact />}
+                {nid && <FlagButton appId={appId} nid={nid} trackContext={appParams} compact />}
               </p>
               {!hideRepoLevel && formattedDate && (
                 <p><span className="font-bold">{formattedDate}</span> last commit</p>
@@ -301,7 +308,7 @@ export default function AppRow({ app, isExpanded, onToggle, hideRepoLevel = fals
               )}
               <p className="flex items-center justify-between">
                 <span><span className="font-bold">{flagCount}</span> reported usages</span>
-                {nid && <FlagButton appId={appId} nid={nid} compact />}
+                {nid && <FlagButton appId={appId} nid={nid} trackContext={appParams} compact />}
               </p>
               {!hideRepoLevel && formattedDate && (
                 <p><span className="font-bold">{formattedDate}</span> last commit</p>
