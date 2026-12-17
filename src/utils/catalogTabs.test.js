@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { catalogTabs, catalogItems, withSelected, usefulOptions } from './catalogTabs';
+import { catalogTabs, catalogItems, withSelected, tabCounts, usefulOptions } from './catalogTabs';
 
 const tag = (name) => ({ id: name, name });
 const app = (id, tags = [], more = {}) => ({ id, title: id, appTypes: [], tags: tags.map(tag), ...more });
@@ -105,5 +105,16 @@ describe('usefulOptions', () => {
 
   it('leaves out options every card has, which would change nothing', () => {
     expect(usefulOptions(options, cards, 'software')).toEqual({ topics: [term('python')], implementation: [] });
+  });
+});
+
+describe('tabCounts', () => {
+  it('counts apps under Apps and Classroom, as their cards do, and repos under Monorepos', () => {
+    expect(tabCounts(run())).toEqual({ apps: 4, repos: 1, classroom: 2 });
+  });
+
+  it('adds up the cards a search leaves', () => {
+    expect(tabCounts(run({ searchQuery: 'jupyter' })).apps).toBe(2);
+    expect(tabCounts(run({ searchQuery: 'nothing like it' }))).toEqual({ apps: 0, repos: 0, classroom: 0 });
   });
 });

@@ -11,7 +11,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAppverseData } from '../hooks/useAppverseData';
 import { appMatchesFilters, buildRepoOrgByRepoId } from '../hooks/useBrowseFilters';
 import { useTracking } from '../hooks/useTracking';
-import { catalogItems, catalogTabs, knownFilters, usefulOptions, withSelected } from '../utils/catalogTabs';
+import { catalogItems, catalogTabs, knownFilters, tabCounts, usefulOptions, withSelected } from '../utils/catalogTabs';
 import { deriveAvailableOptions } from '../utils/deriveFilterOptions';
 import { getMatchReasons } from '../utils/matchedApps';
 import ErrorMessage from '../components/common/ErrorMessage';
@@ -155,8 +155,8 @@ export default function CatalogHome({ tab }) {
     setSearchParams(newParams);
   }, [filters, searchQuery, setSearchParams, track]);
 
-  // Every tab's cards for this search and these filters. The tab counts are
-  // the lengths of these lists.
+  // Every tab's cards for this search and these filters. The tab counts
+  // come from these lists.
   const items = useMemo(() => catalogItems({ software, repos }), [software, repos]);
   const activeFilters = useMemo(() => knownFilters(items, filters), [items, filters]);
   const shown = useMemo(
@@ -232,7 +232,7 @@ export default function CatalogHome({ tab }) {
 
       {/* Tabs, filters and search */}
       <div className="mx-6 my-6 flex flex-wrap items-end justify-between gap-x-6 border-b border-appverse-gray">
-        <BrowseTabs counts={loading ? undefined : { apps: shown.apps.length, repos: shown.repos.length, classroom: shown.classroom.length }} />
+        <BrowseTabs counts={loading ? undefined : tabCounts(shown)} />
         <div className="flex items-center gap-3 w-full sm:w-auto py-2">
           <button
             type="button"

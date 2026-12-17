@@ -6,8 +6,8 @@
  * the address are carried along, so a visitor can compare tabs.
  *
  * Props:
- * @param {{apps: number, repos: number, classroom: number}} [counts] - How many cards each tab
- *   shows now. Left out until the catalog has loaded.
+ * @param {{apps: number, repos: number, classroom: number}} [counts] - From
+ *   tabCounts(). Left out until the catalog has loaded.
  */
 import { Link, useLocation } from 'react-router-dom';
 import { GridFill, LayersFill, MortarboardFill } from 'react-bootstrap-icons';

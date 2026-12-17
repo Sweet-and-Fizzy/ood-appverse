@@ -3,8 +3,8 @@ import { applyBrowseFilters } from '../hooks/useBrowseFilters';
 /**
  * What each tab of the catalog lists: Apps, Monorepos and Classroom (D8-3198).
  *
- * The tab counts and the grids both come from here, so a count is always the
- * number of cards its tab shows for the current search and filters.
+ * The tab counts and the grids both come from here, so a count always agrees
+ * with the cards its tab shows for the current search and filters.
  */
 
 const CLASSROOM_TAGS = ['classroom', 'classrooms'];
@@ -77,6 +77,20 @@ export function catalogTabs(items, { software = [], repos = [], searchQuery = ''
     repos: applyBrowseFilters(items.repos, { ...context, kind: 'repo' }),
     classroom: applyBrowseFilters(items.classroom, { ...context, kind: 'software' }),
   };
+}
+
+/**
+ * The number on each tab.
+ *
+ * Apps and Classroom add up the app counts on their cards, as each card is a
+ * piece of software with one or more apps. Monorepos counts its cards.
+ *
+ * @param {{apps: Array, repos: Array, classroom: Array}} shown - From catalogTabs().
+ * @returns {{apps: number, repos: number, classroom: number}}
+ */
+export function tabCounts(shown) {
+  const appsOn = (cards) => cards.reduce((sum, card) => sum + (card.appCount || 0), 0);
+  return { apps: appsOn(shown.apps), repos: shown.repos.length, classroom: appsOn(shown.classroom) };
 }
 
 /**
