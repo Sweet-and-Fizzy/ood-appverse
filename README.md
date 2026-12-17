@@ -30,9 +30,10 @@ Uses hash-based routing to avoid conflicts with server-side routing (e.g., Drupa
 
 | Route | Component | Purpose |
 |-------|-----------|---------|
-| `/#/` | SoftwareHome | Main grid view with search and filters. |
+| `/#/` | CatalogHome | Apps tab: the grid with search and filters. Software with no apps is not listed. |
+| `/#/repos` | CatalogHome | Monorepos tab: repos with more than one app. |
+| `/#/for-classrooms` | CatalogHome | Classroom tab: apps tagged `classroom` or `classrooms`. |
 | `/#/:slug` | SoftwareDetail | Software detail by slug (e.g., `/#/abaqus`). |
-| `/#/software/:uuid` | SoftwareDetail | Software detail by UUID (backward compatibility). |
 
 **Slugs** are generated from software titles: `"AlphaFold"` → `alphafold`, `"LAMMPS"` → `lammps`.
 
@@ -41,7 +42,7 @@ Uses hash-based routing to avoid conflicts with server-side routing (e.g., Drupa
 | Page | Param | Purpose | Example |
 |------|-------|---------|---------|
 | Grid | `?topics=` | Filter by science domain | `/#/?topics=Materials+Science` |
-| Grid | `?type=` | Filter by app type | `/#/?type=Interactive+Apps` |
+| Grid | `?appType=` | Filter by app type | `/#/?appType=batch-connect-basic` |
 | Grid | `?tags=` | Filter by tag | `/#/?tags=singularity` |
 | Detail | `?app=` | Expand README for specific app | `/#/alphafold?app=icds-roar-ood--bc-osc-alphafold` |
 
@@ -257,7 +258,6 @@ The widget uses React Router with `HashRouter`:
 | `/appverse#/?topics=Materials+Science` | Grid filtered by topic |
 | `/appverse#/abaqus` | Abaqus detail page (slug route) |
 | `/appverse#/alphafold?app=icds-roar-ood--bc-osc-alphafold` | Detail with README expanded |
-| `/appverse#/software/097bde81-...` | Detail by UUID (backward compat) |
 
 **Unmatched routes** redirect to `#/`.
 
@@ -266,8 +266,8 @@ The widget uses React Router with `HashRouter`:
 ```
 src/
 ├── pages/
-│   ├── SoftwareHome.jsx       # /
-│   └── SoftwareDetail.jsx     # /:slug or /software/:id
+│   ├── CatalogHome.jsx        # / (and /repos, /for-classrooms)
+│   └── SoftwareDetail.jsx     # /:slug
 ├── lib/
 │   └── mount.jsx              # CDN entry point
 ├── App.jsx                    # Routes

@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { KIND_ACCESSORS } from '../utils/browseKinds';
 import { stripHtml } from '../utils/stripHtml';
 
@@ -16,17 +15,6 @@ import { stripHtml } from '../utils/stripHtml';
  *   selected organization (per spec §4 — Repos are the authoritative
  *   org-bearer once they exist).
  * @returns {Array} Filtered, alphabetically sorted items.
- */
-export function useBrowseFilters(items, { kind, searchQuery, filters, repos = [], software = [] }) {
-  return useMemo(
-    () => applyBrowseFilters(items, { kind, searchQuery, filters, repos, software }),
-    [items, kind, searchQuery, filters, repos, software]
-  );
-}
-
-/**
- * Pure filter transform extracted from the hook so it can be unit-tested
- * without a React render. Same behavior; the hook just memoizes this.
  */
 export function applyBrowseFilters(items, { kind, searchQuery, filters, repos = [], software = [] }) {
   if (!items || items.length === 0) return [];

@@ -1,42 +1,67 @@
+/**
+ * BrowseTabs Component
+ * The catalog's tabs: Apps, Monorepos and Classroom (D8-3198).
+ *
+ * They are links, so each tab has its own address. The search and filters in
+ * the address are carried along, so a visitor can compare tabs.
+ *
+ * Props:
+ * @param {{apps: number, repos: number, classroom: number}} [counts] - From
+ *   tabCounts(). Left out until the catalog has loaded.
+ */
 import { Link, useLocation } from 'react-router-dom';
+import { GridFill, LayersFill, MortarboardFill } from 'react-bootstrap-icons';
 import { useTracking } from '../../hooks/useTracking';
 
+// `key` is what tracking reports, and stays the same when a label changes.
+// Bundles (likely to become "Collections") is still in planning. Its
+// placeholder page remains, but it has no tab until the feature ships.
 const TABS = [
-  { key: 'software', label: 'Software', to: '/' },
-  { key: 'repos', label: 'Monorepos', to: '/repos' },
-  // Bundles (likely to become "Collections") and For Classrooms are still in
-  // planning. Their routes/placeholder pages remain, but the tabs are hidden
-  // until those features ship. Re-add here to surface them again.
-  // { key: 'bundles', label: 'Bundles', to: '/bundles' },
-  // { key: 'classrooms', label: 'For Classrooms', to: '/for-classrooms' },
+  { key: 'software', label: 'Apps', to: '/', Icon: GridFill, count: 'apps' },
+  { key: 'repos', label: 'Monorepos', to: '/repos', Icon: LayersFill, count: 'repos' },
+  { key: 'classrooms', label: 'Classroom', to: '/for-classrooms', Icon: MortarboardFill, count: 'classroom' },
 ];
 
 function activeKey(pathname) {
-  if (pathname === '/' || pathname === '') return 'software';
-  if (pathname.startsWith('/bundles') || pathname.startsWith('/bundle/')) return 'bundles';
-  if (pathname.startsWith('/repos') || pathname.startsWith('/repo/')) return 'repos';
+  if (pathname.startsWith('/bundles')) return 'bundles';
+  if (pathname.startsWith('/repos')) return 'repos';
   if (pathname.startsWith('/for-classrooms')) return 'classrooms';
-  // Anything else (e.g., /:slug software detail) is treated as software-context.
   return 'software';
 }
 
-export default function BrowseTabs() {
-  const { pathname } = useLocation();
+export default function BrowseTabs({ counts }) {
+  const { pathname, search } = useLocation();
   const active = activeKey(pathname);
   const track = useTracking();
 
   return (
-    <div className="flex items-center gap-3 flex-wrap">
-      {TABS.filter(t => t.key !== active).map(tab => (
-        <Link
-          key={tab.key}
-          to={tab.to}
-          onClick={() => track('tab_switch', { from: active, to: tab.key })}
-          className="px-4 py-2 border-2 border-white text-white font-sans font-medium rounded-full hover:bg-white hover:text-appverse-black transition-colors"
-        >
-          {tab.label}
-        </Link>
-      ))}
-    </div>
+    <nav aria-label="Catalog" className="flex flex-wrap items-end gap-x-3 sm:gap-x-6">
+      {TABS.map(({ key, label, to, Icon, count }) => {
+        const current = key === active;
+        const total = counts?.[count];
+        return (
+          <Link
+            key={key}
+            to={{ pathname: to, search }}
+            aria-current={current ? 'page' : undefined}
+            onClick={() => { if (!current) track('tab_switch', { from: active, to: key }); }}
+            className={`inline-flex items-center gap-1 sm:gap-2 -mb-px py-3 border-b-[3px] font-sans text-sm sm:text-base font-semibold no-underline hover:text-appverse-black ${
+              current ? 'border-appverse-red text-appverse-black' : 'border-transparent text-gray-600 hover:border-appverse-gray'
+            }`}
+          >
+            <Icon className="hidden sm:block w-4 h-4" aria-hidden="true" />
+            {label}
+            {total !== undefined && (
+              <span
+                data-testid="tab-count"
+                className={`sm:min-w-[1.5rem] px-1.5 sm:px-2 py-0.5 rounded-full text-center text-xs font-bold ${
+                  current ? 'bg-appverse-black text-white' : 'bg-gray-200 text-appverse-black'
+                }`}
+              >{total}</span>
+            )}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
