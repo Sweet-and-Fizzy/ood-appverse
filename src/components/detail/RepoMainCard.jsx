@@ -77,6 +77,7 @@ export default function RepoMainCard({ repo }) {
                 onClick={() => {
                   track('readme_toggle', {
                     scope: 'repo',
+                    repo_title: repo.title,
                     repo_slug: repo.slug,
                     action: isReadmeExpanded ? 'collapse' : 'expand',
                   });
@@ -109,6 +110,7 @@ export default function RepoMainCard({ repo }) {
                 onClick={() =>
                   track('view_repo', {
                     scope: 'repo',
+                    repo_title: repo.title,
                     repo_slug: repo.slug,
                     github_url: repoUrl,
                   })

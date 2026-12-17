@@ -34,7 +34,8 @@ export default function SoftwareTile({ software, searchQuery = '' }) {
       onClick={() => track('software_click', {
         software_title: title,
         software_slug: slug,
-        app_count: appCount
+        app_count: appCount,
+        search_query: searchQuery || undefined
       })}
       picture={logoUrl ? (
         <img
@@ -62,7 +63,8 @@ export default function SoftwareTile({ software, searchQuery = '' }) {
                   software_title: title,
                   software_slug: slug,
                   app_count: appCount,
-                  app_title: app.title
+                  app_title: app.title,
+                  search_query: searchQuery || undefined
                 })}
                 className="relative z-10 text-sm text-appverse-black underline break-words hover:text-appverse-red"
               >{app.title || 'Untitled App'}</Link>
