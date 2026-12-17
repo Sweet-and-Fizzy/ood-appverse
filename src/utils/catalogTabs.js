@@ -1,0 +1,80 @@
+import { applyBrowseFilters } from '../hooks/useBrowseFilters';
+
+/**
+ * What each tab of the catalog lists: Apps, Monorepos and Classroom (D8-3198).
+ *
+ * The tab counts and the grids both come from here, so a count is always the
+ * number of cards its tab shows for the current search and filters.
+ */
+
+const CLASSROOM_TAGS = ['classroom', 'classrooms'];
+
+function isClassroomApp(app) {
+  return (app?.tags || []).some((t) => CLASSROOM_TAGS.includes((t?.name || '').trim().toLowerCase()));
+}
+
+/**
+ * Each tab's items before any search or filter.
+ *
+ * Software with no apps is in no tab; its page still opens from a link. A
+ * Classroom card carries its classroom apps alone, so its count, filters and
+ * search matches are about those and not the software's other apps.
+ *
+ * @param {Object} catalog
+ * @param {Array} [catalog.software] - Software with `apps`.
+ * @param {Array} [catalog.repos] - Repos with `apps`.
+ * @returns {{apps: Array, repos: Array, classroom: Array}} Items by tab.
+ */
+export function catalogItems({ software, repos }) {
+  const apps = (software || []).filter((item) => item?.apps?.length > 0);
+  return {
+    apps,
+    repos: (repos || []).filter((repo) => repo?.apps?.length > 1),
+    classroom: apps
+      .map((item) => ({ ...item, apps: item.apps.filter(isClassroomApp) }))
+      .filter((item) => item.apps.length > 0)
+      .map((item) => ({ ...item, appCount: item.apps.length })),
+  };
+}
+
+/**
+ * The filters with every list present, and without tags the catalog lacks.
+ *
+ * An old link can carry a tag that is gone or is now an implementation tag
+ * (?tags=containerized). It is dropped so the page doesn't come up empty. A
+ * tag that only another tab has is kept: this one has no match for it.
+ *
+ * @param {{apps: Array}} items - From catalogItems().
+ * @param {Object} [filters] - Filter lists of names, by key.
+ * @returns {{topics: string[], appType: string[], implementation: string[], tags: string[], organizations: string[]}}
+ */
+export function knownFilters(items, filters = {}) {
+  const known = new Set(items.apps.flatMap((item) => (item.tags || []).map((t) => t.name)));
+  return {
+    topics: filters.topics || [],
+    appType: filters.appType || [],
+    implementation: filters.implementation || [],
+    tags: (filters.tags || []).filter((name) => known.has(name)),
+    organizations: filters.organizations || [],
+  };
+}
+
+/**
+ * Each tab's items for a search and filters.
+ *
+ * @param {{apps: Array, repos: Array, classroom: Array}} items - From catalogItems().
+ * @param {Object} options
+ * @param {Array} [options.software] - All software, for topics and tags by app.
+ * @param {Array} [options.repos] - All repos, for organizations by app.
+ * @param {string} [options.searchQuery]
+ * @param {Object} [options.filters]
+ * @returns {{apps: Array, repos: Array, classroom: Array}} Items by tab.
+ */
+export function catalogTabs(items, { software = [], repos = [], searchQuery = '', filters = {} } = {}) {
+  const context = { searchQuery, filters: knownFilters(items, filters), software, repos };
+  return {
+    apps: applyBrowseFilters(items.apps, { ...context, kind: 'software' }),
+    repos: applyBrowseFilters(items.repos, { ...context, kind: 'repo' }),
+    classroom: applyBrowseFilters(items.classroom, { ...context, kind: 'software' }),
+  };
+}
