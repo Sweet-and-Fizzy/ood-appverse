@@ -55,7 +55,7 @@ export default function RepoDetail() {
 
   useEffect(() => {
     if (repo) {
-      track('repo_view', { repo_slug: slug, repo_id: repo.id });
+      track('repo_view', { repo_title: repo.title, repo_slug: slug, repo_id: repo.id });
     }
   }, [repo, slug, track]);
 
