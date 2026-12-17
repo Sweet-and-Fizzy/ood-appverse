@@ -30,7 +30,9 @@ Uses hash-based routing to avoid conflicts with server-side routing (e.g., Drupa
 
 | Route | Component | Purpose |
 |-------|-----------|---------|
-| `/#/` | SoftwareHome | Main grid view with search and filters. |
+| `/#/` | CatalogHome | Apps tab: the grid with search and filters. Software with no apps is not listed. |
+| `/#/repos` | CatalogHome | Monorepos tab: repos with more than one app. |
+| `/#/for-classrooms` | CatalogHome | Classroom tab: apps tagged `classroom` or `classrooms`. |
 | `/#/:slug` | SoftwareDetail | Software detail by slug (e.g., `/#/abaqus`). |
 | `/#/software/:uuid` | SoftwareDetail | Software detail by UUID (backward compatibility). |
 
@@ -266,7 +268,7 @@ The widget uses React Router with `HashRouter`:
 ```
 src/
 ├── pages/
-│   ├── SoftwareHome.jsx       # /
+│   ├── CatalogHome.jsx        # / (and /repos, /for-classrooms)
 │   └── SoftwareDetail.jsx     # /:slug or /software/:id
 ├── lib/
 │   └── mount.jsx              # CDN entry point

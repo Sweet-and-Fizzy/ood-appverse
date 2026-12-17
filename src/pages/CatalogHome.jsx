@@ -1,28 +1,39 @@
 /**
- * SoftwareHome Page
- * Main landing page showing software grid with search and filters
+ * CatalogHome Page
+ * The catalog: one page for the Apps, Monorepos and Classroom tabs, which
+ * share a search, filters and layout (D8-3198).
+ *
+ * Props:
+ * @param {'apps'|'repos'|'classroom'} tab - Which tab is open
  */
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAppverseData } from '../hooks/useAppverseData';
-import { useBrowseFilters, appMatchesFilters, buildRepoOrgByRepoId } from '../hooks/useBrowseFilters';
+import { appMatchesFilters, buildRepoOrgByRepoId } from '../hooks/useBrowseFilters';
 import { useTracking } from '../hooks/useTracking';
+import { catalogItems, catalogTabs, knownFilters, withSelected } from '../utils/catalogTabs';
 import { deriveAvailableOptions } from '../utils/deriveFilterOptions';
 import { getMatchReasons } from '../utils/matchedApps';
 import ErrorMessage from '../components/common/ErrorMessage';
 import SearchBar from '../components/home/SearchBar';
 import FilterSidebar from '../components/home/FilterSidebar';
 import FilterDrawer from '../components/home/FilterDrawer';
-import SoftwareGrid from '../components/home/SoftwareGrid';
+import CatalogGrid from '../components/home/CatalogGrid';
 import BrowseTabs from '../components/common/BrowseTabs';
-import { ChevronLeft, ChevronRight } from 'react-bootstrap-icons';
+import { Filter } from 'react-bootstrap-icons';
 
-export default function SoftwareHome() {
+// What differs between the tabs. `scope` is what search tracking reports.
+const TABS = {
+  apps: { kind: 'software', scope: 'software', noun: 'apps', placeholder: 'Search apps' },
+  repos: { kind: 'repo', scope: 'repos', noun: 'monorepos', placeholder: 'Search monorepos' },
+  classroom: { kind: 'software', scope: 'classrooms', noun: 'classroom apps', placeholder: 'Search classroom apps' },
+};
+
+export default function CatalogHome({ tab }) {
+  const { kind, scope, noun, placeholder } = TABS[tab];
+
   // Get data from context
-  const { software, repos, filterOptions, loading, error, refetch } = useAppverseData();
-
-  // Debug: Log render timing
-  // console.log('[SoftwareHome] Render - loading:', loading, '| software count:', software?.length ?? 0);
+  const { software, repos, loading, error, refetch } = useAppverseData();
 
   // URL params for filter persistence
   const [searchParams, setSearchParams] = useSearchParams();
@@ -63,8 +74,9 @@ export default function SoftwareHome() {
   const searchTimerRef = useRef(null);
   const resultCountRef = useRef(0);
 
-  // Clean up search debounce timer on unmount
-  useEffect(() => () => clearTimeout(searchTimerRef.current), []);
+  // A search still waiting to be tracked belongs to the tab it was typed on.
+  useEffect(() => () => clearTimeout(searchTimerRef.current), [tab]);
+  useEffect(() => { if (tab === 'repos') track('repos_view'); }, [tab, track]);
 
   // Local state for filter visibility
   // Default to hidden, but show if URL has filter params
@@ -90,7 +102,7 @@ export default function SoftwareHome() {
         track('search', {
           search_query: query,
           result_count: resultCountRef.current,
-          scope: 'software'
+          scope
         });
       }, 500);
     }
@@ -143,58 +155,41 @@ export default function SoftwareHome() {
     setSearchParams(newParams);
   }, [filters, searchQuery, setSearchParams, track]);
 
-  // Available options reflect the full software candidate set (not the
-  // search/facet-filtered result), so facets stay stable while filtering.
-  const availableOptions = useMemo(
-    () => deriveAvailableOptions(software, 'software', { software, repos }),
-    [software, repos]
+  // Every tab's cards for this search and these filters. The tab counts are
+  // the lengths of these lists.
+  const items = useMemo(() => catalogItems({ software, repos }), [software, repos]);
+  const activeFilters = useMemo(() => knownFilters(items, filters), [items, filters]);
+  const shown = useMemo(
+    () => catalogTabs(items, { software, repos, searchQuery, filters }),
+    [items, software, repos, searchQuery, filters]
   );
 
-  // Apply search and filters via the unified hook.
-  // The hook reads software[].apps[] which the static cache now nests inline.
-  // Stale tag values (e.g. old ?tags=containerized links, now an implementation
-  // tag) are dropped so they stop filtering instead of returning zero results.
-  const activeFilters = useMemo(() => {
-    const validTags = new Set(availableOptions.tags.map(t => t.name));
-    return {
-      topics: filters.topics || [],
-      appType: filters.appType || [],
-      implementation: filters.implementation || [],
-      tags: (filters.tags || []).filter(name => validTags.has(name)),
-      organizations: filters.organizations || [],
-    };
-  }, [filters, availableOptions]);
-  const filteredSoftware = useBrowseFilters(software, {
-    kind: 'software',
-    searchQuery,
-    filters: activeFilters,
-    // Pass the Repo list so the org filter can join through
-    // app.repoId → Repo's organization (per spec §4 —
-    // Repos are the authoritative org-bearer).
-    repos,
-    software,
-  });
+  // The filters on offer are those the open tab's cards can match, before any
+  // search or filter, so the list stays put while filtering. A filter carried
+  // from another tab is listed too, so it can be cleared.
+  const availableOptions = useMemo(
+    () => withSelected(deriveAvailableOptions(items[tab], kind, { software, repos }), activeFilters),
+    [items, tab, kind, software, repos, activeFilters]
+  );
 
   // When searching, note why each card matched (app title/tag, own tags,
-  // topics, description; D8-3117) so the card can explain it. Only apps that
-  // also meet every active sidebar filter are listed (D8-3116).
+  // topics, description; D8-3117) so the card can explain it. Software lists
+  // only apps that also meet every active sidebar filter (D8-3116).
   const trimmedQuery = searchQuery.trim();
   const repoOrgByRepoId = useMemo(() => buildRepoOrgByRepoId(repos), [repos]);
-  const softwareWithMatches = useMemo(() => {
-    if (!trimmedQuery) return filteredSoftware;
-    return filteredSoftware.map(item => ({
+  const cards = useMemo(() => {
+    const list = tab === 'classroom' ? shown[tab].map((item) => ({ ...item, listedApps: item.apps })) : shown[tab];
+    if (!trimmedQuery) return list;
+    return list.map((item) => ({
       ...item,
-      matchReasons: getMatchReasons(
-        item,
-        trimmedQuery,
-        'software',
-        (app) => appMatchesFilters(app, item, activeFilters, repoOrgByRepoId)
-      ),
+      matchReasons: kind === 'repo'
+        ? getMatchReasons(item, trimmedQuery, 'repo')
+        : getMatchReasons(item, trimmedQuery, 'software', (app) => appMatchesFilters(app, item, activeFilters, repoOrgByRepoId)),
     }));
-  }, [filteredSoftware, trimmedQuery, activeFilters, repoOrgByRepoId]);
+  }, [shown, tab, kind, trimmedQuery, activeFilters, repoOrgByRepoId]);
 
   // Keep result count ref in sync for debounced search tracking
-  resultCountRef.current = filteredSoftware.length;
+  resultCountRef.current = cards.length;
 
   // Show error state
   if (error) {
@@ -233,38 +228,43 @@ export default function SoftwareHome() {
         </div>
       </div>
 
-      {/* Search and filter toggle section */}
-      <div className="mx-6 my-6 bg-appverse-black px-4 py-3 rounded-appverse">
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          {/* Toggle filters button */}
+      {/* Tabs, filters and search */}
+      <div className="mx-6 my-6 flex flex-wrap items-end justify-between gap-x-6 border-b border-appverse-gray">
+        <BrowseTabs counts={loading ? undefined : { apps: shown.apps.length, repos: shown.repos.length }} />
+        <div className="flex items-center gap-3 w-full sm:w-auto py-2">
           <button
+            type="button"
+            aria-expanded={showFilters}
             onClick={() => {
               track('filter_toggle', { action: showFilters ? 'close' : 'open' });
               setShowFilters(!showFilters);
             }}
-            className="flex items-center gap-2 text-white font-sans font-medium hover:opacity-80 transition-opacity"
+            className="inline-flex items-center gap-2 px-4 py-2 border border-gray-400 rounded-appverse bg-white text-appverse-black font-sans font-semibold hover:bg-gray-100 transition-colors"
           >
-            {showFilters ? (
-              <ChevronLeft className="w-4 h-4" />
-            ) : (
-              <ChevronRight className="w-4 h-4" />
-            )}
-            {showFilters ? 'Hide Filters' : 'Show Filters'}
+            <Filter className="w-4 h-4" aria-hidden="true" />
+            Filters
           </button>
-
-          {/* Browse tabs */}
-          <BrowseTabs />
-
-          {/* Search bar */}
-          <div className="w-80">
-            <SearchBar
-              value={searchQuery}
-              onChange={handleSearchChange}
-              placeholder="Search for apps"
-            />
+          <div className="flex-1 sm:flex-none sm:w-64">
+            <SearchBar value={searchQuery} onChange={handleSearchChange} placeholder={placeholder} />
           </div>
         </div>
       </div>
+
+      {tab === 'repos' && (
+        <p role="note" className="mx-6 mb-6 bg-appverse-pink border-l-4 border-appverse-red rounded-appverse px-4 py-3 text-sm font-sans text-appverse-black">
+          <span className="font-semibold">The Monorepo feature is new.</span>{' '}
+          We'd love your feedback — please{' '}
+          <a
+            href="https://openondemand.connectci.org/affinity-groups/ood-appverse"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-appverse-red underline hover:no-underline"
+          >
+            let us know
+          </a>{' '}
+          if you have any thoughts or run into issues.
+        </p>
+      )}
 
       {/* Mobile filter drawer */}
       <FilterDrawer
@@ -289,13 +289,14 @@ export default function SoftwareHome() {
             </div>
           )}
 
-          {/* Software grid */}
           <div className="flex-1 min-w-0">
-            {/* Grid */}
-            <SoftwareGrid
-              software={softwareWithMatches}
+            <CatalogGrid
+              items={cards}
+              kind={kind}
               searchQuery={trimmedQuery}
               loading={loading}
+              noun={noun}
+              narrowed={trimmedQuery !== '' || Object.values(activeFilters).some((names) => names.length > 0)}
             />
           </div>
         </div>

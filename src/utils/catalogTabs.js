@@ -78,3 +78,19 @@ export function catalogTabs(items, { software = [], repos = [], searchQuery = ''
     classroom: applyBrowseFilters(items.classroom, { ...context, kind: 'software' }),
   };
 }
+
+/**
+ * Filter options with every selected one present.
+ *
+ * @param {Object} options - From deriveAvailableOptions().
+ * @param {Object} filters - From knownFilters().
+ * @returns {Object} Options by key, sorted by name.
+ */
+export function withSelected(options, filters) {
+  return Object.fromEntries(Object.entries(options).map(([key, terms]) => {
+    const missing = (filters[key] || []).filter((name) => !terms.some((t) => t.name === name));
+    if (missing.length === 0) return [key, terms];
+    return [key, [...terms, ...missing.map((name) => ({ id: name, name }))]
+      .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))];
+  }));
+}

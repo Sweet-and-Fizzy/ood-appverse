@@ -6,12 +6,10 @@ import { Routes, Route, Navigate, useParams, useLocation } from 'react-router-do
 import { AppverseDataProvider } from './contexts/AppverseDataContext'
 import { FlagProvider } from './contexts/FlagContext'
 import { usePageTracking } from './hooks/usePageTracking'
-import SoftwareHome from './pages/SoftwareHome'
+import CatalogHome from './pages/CatalogHome'
 import SoftwareDetail from './pages/SoftwareDetail'
-import ReposHome from './pages/ReposHome'
 import RepoDetail from './pages/RepoDetail'
 import BundlesPlaceholder from './pages/BundlesPlaceholder'
-import ClassroomsPlaceholder from './pages/ClassroomsPlaceholder'
 
 /**
  * Redirect component for legacy /appverse/* routes
@@ -33,10 +31,10 @@ export default function App() {
       <FlagProvider>
         <div className="appverse-container">
           <Routes>
-            <Route path="/" element={<SoftwareHome />} />
-            <Route path="/repos" element={<ReposHome />} />
+            <Route path="/" element={<CatalogHome tab="apps" />} />
+            <Route path="/repos" element={<CatalogHome tab="repos" />} />
             <Route path="/bundles" element={<BundlesPlaceholder />} />
-            <Route path="/for-classrooms" element={<ClassroomsPlaceholder />} />
+            <Route path="/for-classrooms" element={<CatalogHome tab="classroom" />} />
             <Route path="/repo/:slug" element={<RepoDetail />} />
             {/* Slug route: /gimp → looks up "gimp" in slugMap */}
             <Route path="/:slug" element={<SoftwareDetail />} />

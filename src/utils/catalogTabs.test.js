@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { catalogTabs, catalogItems } from './catalogTabs';
+import { catalogTabs, catalogItems, withSelected } from './catalogTabs';
 
 const tag = (name) => ({ id: name, name });
 const app = (id, tags = [], more = {}) => ({ id, title: id, appTypes: [], tags: tags.map(tag), ...more });
@@ -83,5 +83,14 @@ describe('catalogTabs', () => {
   it('takes a catalog that has not loaded', () => {
     const out = catalogTabs(catalogItems({}), {});
     expect(out).toEqual({ apps: [], repos: [], classroom: [] });
+  });
+});
+
+describe('withSelected', () => {
+  it('keeps a filter carried from another tab in the list, so it can be cleared', () => {
+    const options = { ...none, tags: [{ id: '1', name: 'r' }] };
+    const out = withSelected(options, { ...none, tags: ['python', 'r'] });
+    expect(out.tags.map((t) => t.name)).toEqual(['python', 'r']);
+    expect(options.tags).toHaveLength(1);
   });
 });

@@ -7,10 +7,8 @@ export default function BundlesPlaceholder() {
         <h2 className="text-3xl font-serif font-bold text-appverse-black mb-2">Bundles</h2>
       </div>
 
-      <div className="mx-6 my-6 bg-appverse-black px-4 py-3 rounded-appverse">
-        <div className="flex items-center justify-end">
-          <BrowseTabs />
-        </div>
+      <div className="mx-6 my-6 border-b border-appverse-gray">
+        <BrowseTabs />
       </div>
 
       <div className="mx-6 mb-12 mt-12 text-center">
@@ -18,7 +16,7 @@ export default function BundlesPlaceholder() {
           Curator-recommended app groupings are coming soon.
         </p>
         <p className="text-base font-sans text-appverse-black">
-          In the meantime, explore <a href="#/" className="text-appverse-red hover:underline">Software</a> or <a href="#/repos" className="text-appverse-red hover:underline">Repos</a>.
+          In the meantime, explore <a href="#/" className="text-appverse-red hover:underline">Apps</a> or <a href="#/repos" className="text-appverse-red hover:underline">Monorepos</a>.
         </p>
       </div>
     </div>
