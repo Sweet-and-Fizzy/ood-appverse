@@ -7,7 +7,7 @@
  * @param {'apps'|'repos'|'classroom'} tab - Which tab is open
  */
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { useAppverseData } from '../hooks/useAppverseData';
 import { appMatchesFilters, buildRepoOrgByRepoId } from '../hooks/useBrowseFilters';
 import { useTracking } from '../hooks/useTracking';
@@ -29,6 +29,8 @@ const TABS = {
   classroom: { kind: 'software', scope: 'classrooms', noun: 'classroom apps', placeholder: 'Search classroom apps' },
 };
 
+const FILTER_KEYS = ['topics', 'appType', 'implementation', 'tags', 'organizations'];
+
 export default function CatalogHome({ tab }) {
   const { kind, scope, noun, placeholder } = TABS[tab];
 
@@ -38,36 +40,27 @@ export default function CatalogHome({ tab }) {
   // URL params for filter persistence
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Local state for search
-  const [searchQuery, setSearchQuery] = useState(
-    searchParams.get('search') || ''
+  // The search box keeps its own text so fast typing is never overwritten by
+  // the slower address update. Any other navigation (Back, a tab, a link on the
+  // page around the catalog) takes the search from the address. Typing is the
+  // only thing here that replaces the current history entry.
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
+  const [seenLocation, setSeenLocation] = useState(location);
+  if (location !== seenLocation) {
+    setSeenLocation(location);
+    if (navigationType !== 'REPLACE') setSearchQuery(searchParams.get('search') || '');
+  }
+
+  // Filters in the address: ?tags=docker&tags=gpu
+  const filters = useMemo(
+    () => Object.fromEntries(FILTER_KEYS.map((key) => [key, searchParams.getAll(key)])),
+    [searchParams]
   );
 
-  // Parse filters from URL params
-  const filters = useMemo(() => {
-    const parsed = {};
-    for (const [key, value] of searchParams.entries()) {
-      if (key !== 'search') {
-        // Support multiple values: ?tags=docker&tags=gpu
-        if (parsed[key]) {
-          parsed[key].push(value);
-        } else {
-          parsed[key] = [value];
-        }
-      }
-    }
-    return parsed;
-  }, [searchParams]);
-
-  // Check if any filter params exist in URL (excluding search)
-  const hasFilterParams = useMemo(() => {
-    for (const [key] of searchParams.entries()) {
-      if (key !== 'search') {
-        return true;
-      }
-    }
-    return false;
-  }, [searchParams]);
+  const items = useMemo(() => catalogItems({ software, repos }), [software, repos]);
+  const activeFilters = useMemo(() => knownFilters(items, filters), [items, filters]);
 
   // Tracking
   const track = useTracking();
@@ -78,9 +71,10 @@ export default function CatalogHome({ tab }) {
   useEffect(() => () => clearTimeout(searchTimerRef.current), [tab]);
   useEffect(() => { if (tab === 'repos') track('repos_view'); }, [tab, track]);
 
-  // Local state for filter visibility
-  // Default to hidden, but show if URL has filter params
-  const [showFilters, setShowFilters] = useState(hasFilterParams);
+  // The panel starts open when the address has filters. Below the lg breakpoint
+  // it is a drawer over the cards, so there it waits to be asked for.
+  const [showFilters, setShowFilters] = useState(() =>
+    window.innerWidth >= 1024 && FILTER_KEYS.some((key) => searchParams.has(key)));
 
   // Handle search change
   const handleSearchChange = (query) => {
@@ -93,7 +87,7 @@ export default function CatalogHome({ tab }) {
     } else {
       newParams.delete('search');
     }
-    setSearchParams(newParams);
+    setSearchParams(newParams, { replace: true });
 
     // Debounced search tracking (500ms)
     clearTimeout(searchTimerRef.current);
@@ -111,7 +105,7 @@ export default function CatalogHome({ tab }) {
   // Handle filter change
   const handleFilterChange = useCallback((newFilters) => {
     // Diff old vs new filters for tracking
-    const oldHadValues = Object.values(filters).some(v => v.length > 0);
+    const oldHadValues = Object.values(activeFilters).some(v => v.length > 0);
     const newHasValues = Object.values(newFilters).some(v => Array.isArray(v) && v.length > 0);
 
     if (oldHadValues && !newHasValues) {
@@ -119,9 +113,9 @@ export default function CatalogHome({ tab }) {
       track('filter_clear_all');
     } else {
       // Find added/removed filter values
-      const allKeys = new Set([...Object.keys(filters), ...Object.keys(newFilters)]);
+      const allKeys = new Set([...Object.keys(activeFilters), ...Object.keys(newFilters)]);
       for (const key of allKeys) {
-        const oldVals = filters[key] || [];
+        const oldVals = activeFilters[key] || [];
         const newVals = newFilters[key] || [];
         for (const v of newVals) {
           if (!oldVals.includes(v)) {
@@ -136,9 +130,8 @@ export default function CatalogHome({ tab }) {
       }
     }
 
-    const newParams = new URLSearchParams();
-
-    // Preserve search query
+    const newParams = new URLSearchParams(searchParams);
+    FILTER_KEYS.forEach((key) => newParams.delete(key));
     if (searchQuery) {
       newParams.set('search', searchQuery);
     }
@@ -153,12 +146,10 @@ export default function CatalogHome({ tab }) {
     });
 
     setSearchParams(newParams);
-  }, [filters, searchQuery, setSearchParams, track]);
+  }, [activeFilters, searchParams, searchQuery, setSearchParams, track]);
 
   // Every tab's cards for this search and these filters. The tab counts
   // come from these lists.
-  const items = useMemo(() => catalogItems({ software, repos }), [software, repos]);
-  const activeFilters = useMemo(() => knownFilters(items, filters), [items, filters]);
   const shown = useMemo(
     () => catalogTabs(items, { software, repos, searchQuery, filters }),
     [items, software, repos, searchQuery, filters]
@@ -271,7 +262,7 @@ export default function CatalogHome({ tab }) {
       <FilterDrawer
         isOpen={showFilters}
         onClose={() => setShowFilters(false)}
-        filters={filters}
+        filters={activeFilters}
         onFilterChange={handleFilterChange}
         filterOptions={availableOptions}
       />
@@ -283,7 +274,7 @@ export default function CatalogHome({ tab }) {
           {showFilters && (
             <div className="hidden lg:block">
               <FilterSidebar
-                filters={filters}
+                filters={activeFilters}
                 onFilterChange={handleFilterChange}
                 filterOptions={availableOptions}
               />

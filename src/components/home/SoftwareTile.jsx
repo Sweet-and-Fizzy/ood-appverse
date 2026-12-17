@@ -58,6 +58,12 @@ export default function SoftwareTile({ software, searchQuery = '' }) {
               <Link
                 to={`/${slug}?app=${encodeURIComponent(app.id)}`}
                 state={cameFrom}
+                onClick={() => track('software_click', {
+                  software_title: title,
+                  software_slug: slug,
+                  app_count: appCount,
+                  app_title: app.title
+                })}
                 className="relative z-10 text-sm text-appverse-black underline break-words hover:text-appverse-red"
               >{app.title || 'Untitled App'}</Link>
             </li>

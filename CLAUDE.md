@@ -43,7 +43,6 @@ Data is globally available via `useAppverseData()` hook. The context resolves lo
 | `/#/` | CatalogHome, Apps tab - Grid with FilterSidebar, search syncs to URL params |
 | `/#/repos`, `/#/for-classrooms` | CatalogHome, Monorepos and Classroom tabs |
 | `/#/:slug` | SoftwareDetail - Detail view with AppList (slug-based) |
-| `/#/software/:id` | SoftwareDetail - Detail view with AppList (UUID-based, backward compat) |
 
 ### API Proxy
 

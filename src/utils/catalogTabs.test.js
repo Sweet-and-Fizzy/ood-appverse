@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { catalogTabs, catalogItems, withSelected, tabCounts, usefulOptions } from './catalogTabs';
+import { catalogTabs, catalogItems, listedTerms, withSelected, tabCounts, usefulOptions } from './catalogTabs';
 
 const tag = (name) => ({ id: name, name });
 const app = (id, tags = [], more = {}) => ({ id, title: id, appTypes: [], tags: tags.map(tag), ...more });
@@ -116,5 +116,14 @@ describe('tabCounts', () => {
   it('adds up the cards a search leaves', () => {
     expect(tabCounts(run({ searchQuery: 'jupyter' })).apps).toBe(2);
     expect(tabCounts(run({ searchQuery: 'nothing like it' }))).toEqual({ apps: 0, repos: 0, classroom: 0 });
+  });
+});
+
+describe('listedTerms', () => {
+  it('has the topics and tags a listed app can be found by, and no others', () => {
+    const terms = listedTerms(software);
+    expect([...terms.topics]).toEqual(['data science']);
+    expect([...terms.tags].sort()).toEqual(['python', 'r', 'simulation']);
+    expect(listedTerms(undefined).tags.size).toBe(0);
   });
 });

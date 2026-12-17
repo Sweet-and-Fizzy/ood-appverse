@@ -80,6 +80,19 @@ export function catalogTabs(items, { software = [], repos = [], searchQuery = ''
 }
 
 /**
+ * The topics and tags that find something on the Apps tab. Software with no
+ * apps has its own page but is not listed, so its terms may find nothing.
+ *
+ * @param {Array} [software]
+ * @returns {{topics: Set<string>, tags: Set<string>}} Term names.
+ */
+export function listedTerms(software) {
+  const { apps } = catalogItems({ software });
+  const names = (key) => new Set(apps.flatMap((item) => (item[key] || []).map((t) => t.name)));
+  return { topics: names('topics'), tags: names('tags') };
+}
+
+/**
  * The number on each tab.
  *
  * Apps and Classroom add up the app counts on their cards, as each card is a

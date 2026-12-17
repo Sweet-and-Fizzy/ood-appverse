@@ -30,7 +30,7 @@ export default function CatalogCard({ to, title, appCount, picture, onClick, chi
     >
       <div className="h-[60px] w-full flex items-center justify-center">{picture}</div>
       <h3 className="text-lg leading-snug font-sans font-bold text-center text-appverse-black line-clamp-2">
-        <Link to={to} state={cameFrom} className="no-underline after:absolute after:inset-0 after:rounded-xl" onClick={onClick}>
+        <Link to={to} state={cameFrom} className="no-underline after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-appverse-blue" onClick={onClick}>
           {title}
         </Link>
       </h3>
