@@ -88,3 +88,12 @@ export function reviewLink(href, siteBaseUrl = '') {
   if (href.startsWith('/') && !href.startsWith('//')) return `${siteBaseUrl}${href}`;
   return href.startsWith('https://') ? href : '';
 }
+
+/**
+ * Parameters for the `review_click` tracking event: which app's review was
+ * opened, and from which chip. The link to the whole review has no axis.
+ * The chip goes in link_type because Tag Manager already forwards it.
+ */
+export function reviewClickParams(axis, appTitle) {
+  return { app_title: appTitle || '', link_type: axis || 'full_review' };
+}
