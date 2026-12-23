@@ -246,7 +246,7 @@ export default function AppRow({ app, isExpanded, onToggle, hideRepoLevel = fals
             </div>
             {review && (
               <div className="mt-auto self-end">
-                <ReviewChips review={review} />
+                <ReviewChips review={review} appTitle={title} />
               </div>
             )}
           </div>
@@ -317,7 +317,7 @@ export default function AppRow({ app, isExpanded, onToggle, hideRepoLevel = fals
           </div>
           {review && (
             <div className="flex justify-end mt-3">
-              <ReviewChips review={review} />
+              <ReviewChips review={review} appTitle={title} />
             </div>
           )}
         </div>

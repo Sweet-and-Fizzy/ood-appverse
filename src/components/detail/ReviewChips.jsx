@@ -6,12 +6,14 @@
  *
  * Props:
  * @param {Object} review - The app's `review` object from the catalog cache
+ * @param {string} appTitle - The app's title, for the review_click tracking event
  *
  * Upkeep shows on every app card, monorepo members included: apps in one
  * repo can be maintained by different people at different paces.
  */
 import { useConfig } from '../../contexts/ConfigContext';
-import { axisChip, securityChip, reviewLink } from '../../utils/reviewSignals';
+import { useTracking } from '../../hooks/useTracking';
+import { axisChip, securityChip, reviewLink, reviewClickParams } from '../../utils/reviewSignals';
 import upkeepIcon from '../../assets/icons/review/upkeep.svg';
 import documentationIcon from '../../assets/icons/review/documentation.svg';
 import portabilityIcon from '../../assets/icons/review/portability.svg';
@@ -43,7 +45,7 @@ function StateDot({ fill }) {
   );
 }
 
-function ReviewChip({ icon, name, label, summary, fill, href }) {
+function ReviewChip({ icon, name, label, summary, fill, href, onClick }) {
   const text = `${name}: ${label}`;
   const body = (
     <>
@@ -63,7 +65,7 @@ function ReviewChip({ icon, name, label, summary, fill, href }) {
   );
   const className = 'group relative inline-flex items-center gap-1 rounded px-1.5 py-1 bg-appverse-gray/40 hover:bg-appverse-gray transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-appverse-blue';
   return href ? (
-    <a href={href} className={className}>{body}</a>
+    <a href={href} className={className} onClick={onClick}>{body}</a>
   ) : (
     <span className={className}>{body}</span>
   );
@@ -77,8 +79,9 @@ function reviewedLine(review) {
   return review.outOfDate ? `${when}. The repo has changed since.` : `${when}.`;
 }
 
-export default function ReviewChips({ review }) {
+export default function ReviewChips({ review, appTitle }) {
   const { siteBaseUrl } = useConfig();
+  const track = useTracking();
   if (!review) return null;
 
   const chips = [
@@ -99,6 +102,7 @@ export default function ReviewChips({ review }) {
           summary={chip.summary}
           fill={chip.fill}
           href={reviewLink(chip.href, siteBaseUrl)}
+          onClick={() => track('review_click', reviewClickParams(chip.axis, appTitle))}
         />
       ))}
       {review.url && (
@@ -107,6 +111,7 @@ export default function ReviewChips({ review }) {
           name="Full review"
           label={reviewedLine(review)}
           href={reviewLink(review.url, siteBaseUrl)}
+          onClick={() => track('review_click', reviewClickParams(undefined, appTitle))}
         />
       )}
     </div>

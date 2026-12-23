@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { axisChip, securityChip, reviewsByAppId, reviewLink } from './reviewSignals';
+import { axisChip, securityChip, reviewsByAppId, reviewLink, reviewClickParams } from './reviewSignals';
 
 describe('axisChip', () => {
   it('maps each stored level to its per-axis public label and fill', () => {
@@ -83,5 +83,22 @@ describe('reviewLink', () => {
     expect(reviewLink('//evil.example/x', 'https://example.org')).toBe('');
     expect(reviewLink('javascript:alert(1)', '')).toBe('');
     expect(reviewLink('http://other.org/r', '')).toBe('');
+  });
+});
+
+describe('reviewClickParams', () => {
+  it('names the app and the chip that was followed', () => {
+    expect(reviewClickParams('portability', 'Jupyter at OSC')).toEqual({
+      app_title: 'Jupyter at OSC',
+      link_type: 'portability',
+    });
+  });
+
+  it('reports the link to the whole review as full_review', () => {
+    expect(reviewClickParams(undefined, 'Jupyter at OSC').link_type).toBe('full_review');
+  });
+
+  it('sends an empty title rather than undefined when the card has none', () => {
+    expect(reviewClickParams('security', undefined).app_title).toBe('');
   });
 });
